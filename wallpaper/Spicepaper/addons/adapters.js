@@ -32,6 +32,22 @@
     {
       id: "spicy",
       name: "Spicy Lyrics",
+      // Spicy Lyrics' human check only answers Spotify's own app, so here it can only time out (30 s or more).
+      // Don't wait for it. Its server still decides which lyrics you get without it.
+      before: () => {
+        const KEY = "SpicyLyrics_RemoteConfig_g1";
+        const noCheck = (c) => { if (c && c.client_requirements) c.client_requirements.bt = false; return c; };
+        try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { noCheck(s.Items.payload); localStorage.setItem(KEY, JSON.stringify(s)); } } catch (_) {}
+        const next = window.fetch;
+        window.fetch = async function (input) {
+          const r = await next.apply(this, arguments);
+          try {
+            const u = new URL(typeof input === "string" ? input : input.url || input.href);
+            if (!r.ok || !/(^|\.)spicylyrics\.org$/i.test(u.hostname) || u.searchParams.get("selector") !== "config") return r;
+            return new Response(JSON.stringify(noCheck(await r.clone().json())), { status: r.status, headers: r.headers });
+          } catch (_) { return r; }
+        };
+      },
       match: (e) => /spicy[-_ ]?lyrics/i.test(file(e)) || /spicy[-_ ]?lyrics/i.test(e.name || ""),
       fallback: "../spicy/spicy-lyrics.js",       // only on a PC that already has our pinned build
       preferFallback: true,                        // that build is known to work in Wallpaper Engine; use it when present

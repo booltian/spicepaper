@@ -101,7 +101,7 @@ Pick Spicepaper in Wallpaper Engine. The settings are in the panel on the right.
 - **It stopped after a Spotify update:** run `spicetify apply`. If that isn't enough, run `spicetify backup apply`.
 - **"This needs Glow Link" on the screen:** the wallpaper can't find Glow Link. Install it, or run **Install.cmd** again if you already have it.
 - **Lyrics are early or late:** move **Lyrics timing**.
-- **Spicy Lyrics says "Quick check":** wait for it. It can take half a minute or more, then the lyrics appear.
+- **Spicy Lyrics has different lyrics than in Spotify, or none:** its community lyrics need a check that only works inside Spotify, so the wallpaper shows the other lyrics it has.
 - **No lyrics:** some songs have none on Spotify or LRCLIB.
 
 > [!NOTE]
