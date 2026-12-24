@@ -12,7 +12,7 @@ Glow Link is the free helper that connects the wallpaper to Spotify. [What it ad
 
 ![Lyrics on the left, a large cover on the right and a wave along the bottom](https://raw.githubusercontent.com/booltian/spicepaper/main/images/demo.gif)
 
-_All pictures here were made with invented songs and covers._
+_This animation and the "Without Glow Link" picture use invented songs. The others are real screenshots._
 
 ## ✨ Features
 
@@ -31,6 +31,14 @@ _All pictures here were made with invented songs and covers._
 | ![Lyrics, controls and Up Next](https://raw.githubusercontent.com/booltian/spicepaper/main/images/custom.jpg) | ![Wave around the screen and the cover](https://raw.githubusercontent.com/booltian/spicepaper/main/images/loop.jpg) |
 | **Bars, top and bottom** | **Without Glow Link** |
 | ![Bars at the top and bottom](https://raw.githubusercontent.com/booltian/spicepaper/main/images/bars.jpg) | ![The wallpaper without Glow Link](https://raw.githubusercontent.com/booltian/spicepaper/main/images/no-glowlink.jpg) |
+
+### Fullscreen add-ons on your desktop
+
+| Spicy Lyrics | Full Screen |
+|:---:|:---:|
+| ![Spicy Lyrics running in the wallpaper](https://raw.githubusercontent.com/booltian/spicepaper/main/images/addon-spicy-lyrics.jpg) | ![Full Screen running in the wallpaper](https://raw.githubusercontent.com/booltian/spicepaper/main/images/addon-full-screen.jpg) |
+
+_These looks come from [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics) by Spikerko and [Full Screen](https://github.com/daksh2k/Spicetify-stuff) by daksh2k. They need Glow Link, and the add-on installed in Spotify._
 
 ## 🔗 What Glow Link adds
 
@@ -93,6 +101,7 @@ Pick Spicepaper in Wallpaper Engine. The settings are in the panel on the right.
 - **It stopped after a Spotify update:** run `spicetify apply`. If that isn't enough, run `spicetify backup apply`.
 - **"This needs Glow Link" on the screen:** the wallpaper can't find Glow Link. Install it, or run **Install.cmd** again if you already have it.
 - **Lyrics are early or late:** move **Lyrics timing**.
+- **Spicy Lyrics says "Quick check":** wait for it. It can take half a minute or more, then the lyrics appear.
 - **No lyrics:** some songs have none on Spotify or LRCLIB.
 
 > [!NOTE]
