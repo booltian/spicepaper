@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Spicetify add-on (via Glow Link)</title>
+<style>*,*::before,*::after{box-sizing:border-box}  /* Spotify sets this on every element; add-ons are designed with it */
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;color:#fff;font-family:var(--encore-body-font-stack)}
+#glowlink-spicetify-root{position:fixed;inset:0}
+#glowlink-spicetify-root .Root,#glowlink-spicetify-root .Root__top-container,.Root__main-view,.main-view-container,.main-view-container__scroll-node,[data-overlayscrollbars-viewport],.main-view-container__scroll-node-child{width:100%;height:100%;position:relative}
+.Root__right-sidebar,.Root__now-playing-bar,.main-topBar-container{display:none}
+/* Spicetify's theme colours. Spotify defines these; add-ons build fades and backgrounds from them. */
+:root{--fallback-fonts:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--encore-body-font-stack:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--encore-title-font-stack:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--spice-text:#ffffff;--spice-subtext:#b3b3b3;--spice-main:#121212;--spice-sidebar:#000000;--spice-player:#181818;--spice-card:#282828;--spice-button:#1db954;--spice-button-active:#1ed760;--spice-highlight:#1a1a1a;--spice-rgb-text:255,255,255;--spice-rgb-selected-row:255,255,255;--spice-rgb-main:18,18,18;--spice-rgb-sidebar:0,0,0}
+/* Spotify's own resets that add-on styles assume */
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}
+#gl-status{position:fixed;left:16px;bottom:12px;z-index:2147483646;font:12px/1.3 Consolas,monospace;color:#fff;background:rgba(0,0,0,.6);padding:6px 9px;border-radius:6px;pointer-events:none;display:none;max-width:70vw}
+#gl-need{position:fixed;inset:0;z-index:2147483645;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 8vw;text-align:center;background:#000;pointer-events:none}
+#gl-need b{font-size:44px;font-weight:700}#gl-need span{font-size:22px;line-height:1.5;opacity:.85}
+</style></head>
+<body><div id="glowlink-spicetify-root"></div><div id="gl-status"></div>
+<div id="gl-need"><b>This needs Glow Link</b><span>Get it free at github.com/booltian/spicepaper<br>or pick another Layout in the wallpaper settings.</span><span>Already have it? Run its Install.cmd again.</span></div>
+<script>
+if (/[?&]diag\b/.test(location.search)) document.write('<script src="diag.js?v=12"><\/script>');
+else window.GlowDiag = { step() {}, off: new Set(), crashed: false };
+</script>
+<script src="wefix.js?v=12"></script>
+<script>
+// Wallpaper Engine's browser can crash on real fullscreen requests; the wallpaper already fills the screen.
+(function () {
+  const noop = () => Promise.resolve();
+  try { Element.prototype.requestFullscreen = noop; Element.prototype.webkitRequestFullscreen = noop; } catch (_) {}
+  try { document.exitFullscreen = noop; document.webkitExitFullscreen = noop; } catch (_) {}
+  try { Object.defineProperty(window, "documentPictureInPicture", { value: undefined, configurable: true }); delete window.documentPictureInPicture; } catch (_) {}
+})();
+</script>
+<script src="react-globals.bundle.js?v=12"></script>
+<script src="spicetify-shim.js?v=12"></script>
+<script src="adapters.js?v=12"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(window.GlowLinkHostQuery || location.search);   // set when the wallpaper wrote this page itself
+  let wanted = (q.get("addon") || "auto").toLowerCase();
+  window.GlowLinkAddonOptions = { mode: q.get("mode") === "tv" ? "tv" : "default" };
+  const GL = GlowLinkSpicetify, A = GlowLinkAdapters;
+  const statusEl = document.getElementById("gl-status");
+  let statusText = "", statusSticky = false;
+  const status = (t, sticky) => { statusText = t; statusSticky = !!sticky; GlowDiag.step(t); console.log("[GlowLink host]", t); };
+
+  GL.on("connection", (c) => { GlowDiag.step(c ? "Glow Link relay connected" : "Glow Link relay disconnected"); if (c) { GL.requestCatalog(); GL.requestTheme(); } });
+
+  // Wait (a little) for Spotify to tell us which add-ons you have.
+  function waitCatalog(ms) {
+    return new Promise((res) => {
+      if (GL.catalog) return res(GL.catalog);
+      GL.on("catalog", res);
+      GL.requestCatalog();
+      setTimeout(() => res(GL.catalog || []), ms);
+    });
+  }
+
+  if (!A.some((x) => x.id === wanted)) wanted = "auto";      // an add-on this version no longer has
+  async function pick() {
+    const cat = await waitCatalog(5000);
+    const installed = (a) => cat.find((e) => { try { return a.match(e); } catch (_) { return false; } });
+    if (wanted !== "auto") {
+      const a = A.find((x) => x.id === wanted);
+      if (!a) return { error: "Unknown add-on '" + wanted + "'" };
+      return { adapter: a, entry: installed(a) };
+    }
+    for (const a of A) { const e = installed(a); if (e) return { adapter: a, entry: e }; }
+    return { adapter: A.find((x) => x.id === "fad"), entry: null };      // everyone with Spicetify has this one
+  }
+
+  const fileExists = (src) => new Promise((res) => {
+    const x = new XMLHttpRequest();
+    try { x.open("GET", src); } catch (_) { return res(false); }
+    x.onload = () => res(x.status === 0 || x.status === 200); x.onerror = () => res(false);
+    x.send();
+  });
+  const texts = window.GlowLinkHostTexts || null;    // files the wallpaper packed for us; a frame can't load them itself
+  const fallbackSource = (a) => texts ? (texts[a.fallback] ? { src: a.fallback, code: texts[a.fallback] } : null) : { src: a.fallback };
+  async function source(a, entry) {
+    if (a.url) return { src: a.url };
+    if (a.preferFallback && a.fallback && (texts ? texts[a.fallback] : await fileExists(a.fallback))) return fallbackSource(a);
+    if (entry) {
+      try { status("Reading your " + a.name + " from Spotify..."); return { src: entry.file || a.id, url: entry.url, code: await GL.loadCode(entry) }; }
+      catch (e) {
+        status("Could not read " + a.name + " from Spotify (" + e.message + ")");
+        if (/^https:/.test(entry.url)) return { src: entry.url };
+      }
+    }
+    const fb = a.fallback && fallbackSource(a);
+    return fb ? Object.assign(fb, { fallback: true }) : null;
+  }
+
+  // Nothing here works without the Glow Link relay: wait for it, and after a few seconds say what's missing.
+  function waitRelay() {
+    if (GL.connected) return Promise.resolve();
+    const need = document.getElementById("gl-need");
+    return new Promise((res) => {
+      const timer = setTimeout(() => { need.style.display = "flex"; }, 6000);
+      GL.on("connection", (c) => { if (c) { clearTimeout(timer); need.style.display = "none"; res(); } });
+    });
+  }
+
+  async function start() {
+    await waitRelay();
+    const p = await pick();
+    if (p.error) return status(p.error, true);
+    const a = p.adapter;
+    const s = await source(a, p.entry);
+    if (!s) return status(a.name + " isn't installed in your Spotify. Install it from Spicetify Marketplace, or pick another add-on in the wallpaper settings.", true);
+    status("Starting " + a.name + "...");
+    GL.on("loadError", () => status(s.fallback
+      ? a.name + " isn't installed in your Spotify. Install it from Spicetify Marketplace, or pick another add-on in the wallpaper settings."
+      : "Could not load " + a.name + " (no internet?)", true));
+    document.documentElement.dataset.glAddon = a.id;
+    if (a.setup) { try { a.setup(); } catch (e) { console.error(e); } }
+    if (a.css) { const st = document.createElement("style"); st.textContent = a.css; document.head.appendChild(st); }
+    if (a.before) GL.on("loading", () => { try { a.before(); } catch (e) { console.error(e); } });
+    GL.boot(s.src, { waitMs: 2500, code: s.code, url: s.url, module: !!a.module || /\.mjs(\?|$)/i.test(s.src), openButton: a.openButton });
+    GL.on("openLate", () => status(a.name + " is taking long to start. Check your internet connection, and that it works in Spotify itself.", true));
+    if (a.openButton) GL.on("opened", () => { GL.opened = true; status(a.name + " open"); });
+    else {
+      const t0 = Date.now();
+      const tryOpen = () => {
+        let done = false;
+        try { done = a.open(GL); } catch (e) { console.error(e); }
+        if (done) { GL.opened = true; status(a.name + " open"); }
+        else if (Date.now() - t0 < 30000) setTimeout(tryOpen, 500);
+        else status(a.name + " started but its fullscreen view did not open. If it's greyed out or broken in Spotify too, an update of the add-on is needed.", true);
+      };
+      setTimeout(tryOpen, 800);
+    }
+    // If something closes the fullscreen view (e.g. a click), go back to it after a few seconds.
+    let since = 0;
+    setInterval(() => {
+      if (!GL.opened || !a.isOpen || a.isOpen()) { since = 0; return; }
+      if (!since) since = Date.now();
+      if (Date.now() - since > 1500) { since = 0; try { (a.reopen || a.open)(GL); } catch (e) { console.error(e); } }
+    }, 1000);
+  }
+
+  // Up Next panel. Some add-ons (Full Screen) open Spotify's own queue sidebar, which the wallpaper doesn't
+  // have, so show a simple list of our own while they ask for it.
+  (function () {
+    const css = document.createElement("style");
+    css.textContent = `#gl-queue{position:fixed;top:0;right:0;bottom:0;width:min(420px,32vw);z-index:2147483000;padding:28px 22px;
+      background:rgba(10,10,14,.72);backdrop-filter:blur(24px);transform:translateX(105%);transition:transform .35s ease;overflow:hidden;font-family:var(--encore-body-font-stack)}
+      body.fsd-queue-panel-active #gl-queue{transform:none}
+      #gl-queue h3{margin:0 0 16px;font-size:20px;font-weight:700}
+      #gl-queue .row{display:flex;gap:12px;align-items:center;margin:0 0 12px}
+      #gl-queue img{width:48px;height:48px;border-radius:6px;object-fit:cover;flex:none;background:#333}
+      #gl-queue .t{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #gl-queue .a{font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #gl-queue .tx{min-width:0}`;
+    document.head.appendChild(css);
+    const el = document.createElement("div"); el.id = "gl-queue"; document.body.appendChild(el);
+    let last = "";
+    setInterval(() => {
+      if (!document.body.classList.contains("fsd-queue-panel-active")) return;
+      const q = (Spicetify.Queue.nextTracks || []).map((t) => (t && t.contextTrack) || t).filter((t) => t && t.metadata && !/delimiter/.test(t.uri || "")).slice(0, 12);
+      const key = q.map((t) => t.uri).join();
+      if (key === last) return; last = key;
+      const esc = (x) => String(x || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      el.innerHTML = "<h3>Up next</h3>" + (q.length ? q.map((t) => {
+        const m = t.metadata, img = String(m.image_url || m.image_small_url || "").replace(/^spotify:image:/, "https://i.scdn.co/image/");
+        return '<div class="row"><img src="' + esc(img) + '"><div class="tx"><div class="t">' + esc(m.title) + '</div><div class="a">' + esc(m.artist_name) + "</div></div></div>";
+      }).join("") : '<div class="a">Nothing queued</div>');
+    }, 700);
+  })();
+
+  // Small status line, hidden once a song is showing in the add-on.
+  const t0 = Date.now();
+  setInterval(() => {
+    const has = !!(Spicetify.Player.data && Spicetify.Player.data.item);
+    let t = statusSticky ? statusText : "";
+    if (!t && !has && Date.now() - t0 > 6000) {
+      const st = GL.stats;
+      t = "Glow Link: " + (GL.connected ? "connected" : "NOT connected") + " | " + statusText +
+        (st.errors ? " | errors " + st.errors + " (" + st.lastError + ")" : "") + " | no song info from Spotify yet";
+    }
+    if (document.getElementById("gl-need").style.display === "flex") t = "";      // the big message says it better
+    statusEl.style.display = t ? "block" : "none";
+    statusEl.textContent = t;
+  }, 1000);
+
+  if (GlowDiag.crashed) {
+    const b = document.createElement("button");
+    b.textContent = "Start the add-on again";
+    b.style.cssText = "position:fixed;right:40px;top:40px;z-index:2147483647;font:600 20px sans-serif;padding:14px 22px;border-radius:12px;border:0;background:#1db954;color:#000;cursor:pointer";
+    b.onclick = () => { b.remove(); start(); };
+    document.body.appendChild(b);
+  } else start();
+})();
+</script>
+</body></html>

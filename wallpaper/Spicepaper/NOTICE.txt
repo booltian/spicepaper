@@ -1,0 +1,21 @@
+Spicepaper + Glow Link
+========================
+Our own code (the wallpaper, glowlink-client.js, the relay, the Spicetify extensions glowlink.js and
+glowlink-addons.js, and addons/*.js and host.html) is licensed under the
+GNU Affero General Public License v3.0 (LICENSE.txt). Source = these files; nothing is minified.
+
+Included third-party code
+  addons/react-globals.bundle.js   React, React DOM, Scheduler (MIT)
+      license: addons/third-party/react/LICENSE.txt
+  addons/third-party/spicetify-full-app-display/fullAppDisplay.js
+      Spicetify's Full App Display (LGPL-2.1), unmodified; license and notice in that folder
+
+NOT included (each is loaded from your own Spotify/Spicetify install or from its author's site)
+  Spicy Lyrics (Spikerko, AGPL-3.0)          https://github.com/Spikerko/spicy-lyrics
+  Full Screen (daksh2k, MIT)                 https://github.com/daksh2k/Spicetify-stuff
+  Full App Display Modified (huhridge)       https://github.com/huhridge/huh-spicetify-extensions
+Install the ones you want from Spicetify Marketplace. Credit and thanks to their authors.
+
+Source code and the Glow Link installer: https://github.com/booltian/spicepaper
+
+Not affiliated with Spotify, Spicetify, Wallpaper Engine or any add-on author.

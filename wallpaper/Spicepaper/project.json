@@ -1,0 +1,799 @@
+{
+  "title": "Spicepaper",
+  "description": "Edge glow that takes its colors from the current album art and pulses with the music. Glow and bar styles, bar placement, background blur, album name and progress. Synced lyrics, liked heart and Up Next with the Glow Link Spicetify extension.",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "type": "web",
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.04 0.04 0.06"
+      },
+      "hdr_layout": {
+        "order": 1,
+        "text": "<b>Layout</b>",
+        "type": "text"
+      },
+      "layout": {
+        "order": 2,
+        "text": "Layout",
+        "type": "combo",
+        "value": "custom",
+        "options": [
+          {
+            "label": "Custom (settings below)",
+            "value": "custom"
+          },
+          {
+            "label": "Lyrics + big cover (flowing colors)",
+            "value": "lyricscover"
+          },
+          {
+            "label": "Spicetify fullscreen add-on (needs Glow Link)",
+            "value": "spicylyrics"
+          }
+        ]
+      },
+      "fsaddon": {
+        "order": 3,
+        "text": "Fullscreen add-on",
+        "type": "combo",
+        "value": "auto",
+        "condition": "layout.value == 'spicylyrics'",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Spicy Lyrics",
+            "value": "spicy"
+          },
+          {
+            "label": "Full Screen",
+            "value": "fullscreen"
+          },
+          {
+            "label": "Full App Display Mod",
+            "value": "huhfad"
+          },
+          {
+            "label": "Full App Display",
+            "value": "fad"
+          }
+        ]
+      },
+      "fsmode": {
+        "order": 4,
+        "text": "Full Screen mode",
+        "type": "combo",
+        "value": "default",
+        "condition": "layout.value == 'spicylyrics' && fsaddon.value == 'fullscreen'",
+        "options": [
+          {
+            "label": "Default",
+            "value": "default"
+          },
+          {
+            "label": "TV",
+            "value": "tv"
+          }
+        ]
+      },
+      "lcside": {
+        "order": 5,
+        "text": "Big cover side",
+        "type": "combo",
+        "value": "right",
+        "options": [
+          {
+            "label": "Right (lyrics left)",
+            "value": "right"
+          },
+          {
+            "label": "Left (lyrics right)",
+            "value": "left"
+          }
+        ],
+        "condition": "layout.value == 'lyricscover'"
+      },
+      "sptheme": {
+        "order": 6,
+        "text": "Spicetify theme (needs Glow Link)",
+        "type": "combo",
+        "value": "full",
+        "options": [
+          {
+            "label": "Off",
+            "value": "off"
+          },
+          {
+            "label": "Text and colours",
+            "value": "colors"
+          },
+          {
+            "label": "Text, colours and background",
+            "value": "full"
+          },
+          {
+            "label": "Theme colours over album background",
+            "value": "mix"
+          }
+        ],
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "spstyle": {
+        "order": 7,
+        "text": "Use the theme's boxes and borders",
+        "type": "bool",
+        "value": true,
+        "condition": "sptheme.value != 'off' && layout.value != 'spicylyrics'"
+      },
+      "hdr_glow": {
+        "order": 9,
+        "text": "<b>Glow</b>",
+        "type": "text"
+      },
+      "glowstyle": {
+        "order": 10,
+        "text": "Glow style",
+        "type": "combo",
+        "value": "soft",
+        "options": [
+          {
+            "label": "Soft ring",
+            "value": "soft"
+          },
+          {
+            "label": "Neon ring",
+            "value": "neon"
+          },
+          {
+            "label": "Corners",
+            "value": "corners"
+          },
+          {
+            "label": "Bottom light",
+            "value": "bottom"
+          },
+          {
+            "label": "Off",
+            "value": "off"
+          }
+        ]
+      },
+      "colormode": {
+        "order": 11,
+        "text": "Glow colors",
+        "type": "combo",
+        "value": "album",
+        "options": [
+          {
+            "label": "From album art",
+            "value": "album"
+          },
+          {
+            "label": "Rainbow cycle",
+            "value": "rainbow"
+          },
+          {
+            "label": "Custom color",
+            "value": "custom"
+          }
+        ]
+      },
+      "customcolor": {
+        "order": 12,
+        "text": "Custom glow color",
+        "type": "color",
+        "value": "1 0.24 0.63"
+      },
+      "glowsize": {
+        "order": 13,
+        "text": "Glow size",
+        "type": "slider",
+        "min": 20,
+        "max": 400,
+        "value": 140,
+        "editable": true
+      },
+      "intensity": {
+        "order": 14,
+        "text": "Brightness",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "value": 80,
+        "editable": true
+      },
+      "beatsensitivity": {
+        "order": 15,
+        "text": "Beat sensitivity",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "value": 60,
+        "editable": true
+      },
+      "spinspeed": {
+        "order": 16,
+        "text": "Color flow speed",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "value": 20,
+        "editable": true
+      },
+      "hdr_bg": {
+        "order": 17,
+        "text": "<b>Background</b>",
+        "type": "text",
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "background": {
+        "order": 18,
+        "text": "Background",
+        "type": "combo",
+        "value": "cover",
+        "options": [
+          {
+            "label": "Album art (fill screen)",
+            "value": "cover"
+          },
+          {
+            "label": "Album art centered",
+            "value": "centered"
+          },
+          {
+            "label": "Solid color",
+            "value": "solid"
+          },
+          {
+            "label": "Flowing album colors",
+            "value": "flow"
+          }
+        ],
+        "condition": "layout.value == 'custom'"
+      },
+      "bgblur": {
+        "order": 19,
+        "text": "Background blur (0 = sharp)",
+        "type": "slider",
+        "min": 0,
+        "max": 120,
+        "value": 60,
+        "editable": true,
+        "condition": "layout.value == 'custom'"
+      },
+      "bgbrightness": {
+        "order": 20,
+        "text": "Background brightness",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "value": 45,
+        "editable": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "artpulse": {
+        "order": 21,
+        "text": "Cover art pulses with the beat",
+        "type": "bool",
+        "value": true
+      },
+      "bgcolor": {
+        "order": 22,
+        "text": "Background color",
+        "type": "color",
+        "value": "0.04 0.04 0.06",
+        "condition": "layout.value == 'custom'"
+      },
+      "hdr_bars": {
+        "order": 23,
+        "text": "<b>Spectrum bars</b>",
+        "type": "text"
+      },
+      "showbars": {
+        "order": 24,
+        "text": "Spectrum bars / wave (screen edges)",
+        "type": "bool",
+        "value": false
+      },
+      "barstyle": {
+        "order": 25,
+        "text": "Bar style",
+        "type": "combo",
+        "value": "blocks",
+        "options": [
+          {
+            "label": "Blocks",
+            "value": "blocks"
+          },
+          {
+            "label": "Rounded glow",
+            "value": "rounded"
+          },
+          {
+            "label": "Thin with peak caps",
+            "value": "peaks"
+          },
+          {
+            "label": "LED dots",
+            "value": "dots"
+          },
+          {
+            "label": "Wave",
+            "value": "wave"
+          },
+          {
+            "label": "Wave: glowing line",
+            "value": "waveline"
+          },
+          {
+            "label": "Wave: layered",
+            "value": "wavelayers"
+          }
+        ],
+        "condition": "showbars.value"
+      },
+      "barplace": {
+        "order": 26,
+        "text": "Bar position",
+        "type": "combo",
+        "value": "bottom",
+        "options": [
+          {
+            "label": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "label": "Top",
+            "value": "top"
+          },
+          {
+            "label": "Top and bottom",
+            "value": "topbottom"
+          },
+          {
+            "label": "Left and right",
+            "value": "sides"
+          },
+          {
+            "label": "Corners: top-left and bottom-right",
+            "value": "corners"
+          },
+          {
+            "label": "Corners: top-right and bottom-left",
+            "value": "corners2"
+          },
+          {
+            "label": "Corners: all four",
+            "value": "corners4"
+          }
+        ],
+        "condition": "showbars.value && !(barstyle.value == 'wave' || barstyle.value == 'waveline' || barstyle.value == 'wavelayers')"
+      },
+      "waveplace": {
+        "order": 26,
+        "text": "Wave position",
+        "type": "combo",
+        "value": "bottom",
+        "options": [
+          {
+            "label": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "label": "Top",
+            "value": "top"
+          },
+          {
+            "label": "Top and bottom",
+            "value": "topbottom"
+          },
+          {
+            "label": "Left and right",
+            "value": "sides"
+          },
+          {
+            "label": "All around the edges (one loop)",
+            "value": "around"
+          },
+          {
+            "label": "Corners: top-left and bottom-right",
+            "value": "corners"
+          },
+          {
+            "label": "Corners: top-right and bottom-left",
+            "value": "corners2"
+          },
+          {
+            "label": "Corners: all four",
+            "value": "corners4"
+          }
+        ],
+        "condition": "showbars.value && (barstyle.value == 'wave' || barstyle.value == 'waveline' || barstyle.value == 'wavelayers')"
+      },
+      "barorder": {
+        "order": 27,
+        "text": "Bar layout",
+        "type": "combo",
+        "value": "lowhigh",
+        "options": [
+          {
+            "label": "Bass to treble",
+            "value": "lowhigh"
+          },
+          {
+            "label": "Mirrored (bass in middle)",
+            "value": "mirror"
+          }
+        ],
+        "condition": "showbars.value"
+      },
+      "barcount": {
+        "order": 28,
+        "text": "Number of bars",
+        "type": "slider",
+        "min": 16,
+        "max": 160,
+        "value": 64,
+        "editable": true,
+        "condition": "showbars.value"
+      },
+      "barheight": {
+        "order": 29,
+        "text": "Bar height",
+        "type": "slider",
+        "min": 3,
+        "max": 40,
+        "value": 12,
+        "editable": true,
+        "condition": "showbars.value"
+      },
+      "barsavoid": {
+        "order": 29,
+        "text": "Fade bars behind text",
+        "type": "bool",
+        "value": true,
+        "condition": "showbars.value"
+      },
+      "coverwave": {
+        "order": 29,
+        "text": "Wave around cover art",
+        "type": "bool",
+        "value": false
+      },
+      "coverwavestyle": {
+        "order": 29,
+        "text": "Cover wave style",
+        "type": "combo",
+        "value": "wave",
+        "options": [
+          {
+            "label": "Wave",
+            "value": "wave"
+          },
+          {
+            "label": "Glowing line",
+            "value": "waveline"
+          },
+          {
+            "label": "Layered",
+            "value": "wavelayers"
+          }
+        ],
+        "condition": "coverwave.value"
+      },
+      "coverwavesize": {
+        "order": 29,
+        "text": "Cover wave size",
+        "type": "slider",
+        "min": 30,
+        "max": 250,
+        "value": 100,
+        "editable": true,
+        "condition": "coverwave.value"
+      },
+      "baropacity": {
+        "order": 30,
+        "text": "Bar brightness",
+        "type": "slider",
+        "min": 5,
+        "max": 100,
+        "value": 50,
+        "editable": true,
+        "condition": "showbars.value"
+      },
+      "hdr_info": {
+        "order": 31,
+        "text": "<b>Song info</b>",
+        "type": "text",
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "showtrack": {
+        "order": 32,
+        "text": "Show song info",
+        "type": "bool",
+        "value": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "showcover": {
+        "order": 33,
+        "text": "Show cover thumbnail",
+        "type": "bool",
+        "value": true,
+        "condition": "(showtrack.value) && layout.value != 'spicylyrics'"
+      },
+      "showalbum": {
+        "order": 34,
+        "text": "Show album name",
+        "type": "bool",
+        "value": true,
+        "condition": "(showtrack.value) && layout.value != 'spicylyrics'"
+      },
+      "showprogress": {
+        "order": 35,
+        "text": "Show progress bar",
+        "type": "bool",
+        "value": true,
+        "condition": "(showtrack.value) && layout.value != 'spicylyrics'"
+      },
+      "controls": {
+        "order": 36,
+        "text": "Playback controls (needs Glow Link)",
+        "type": "combo",
+        "value": "hover",
+        "options": [
+          {
+            "label": "Show when the mouse is over the song info",
+            "value": "hover"
+          },
+          {
+            "label": "Always show",
+            "value": "always"
+          },
+          {
+            "label": "Off",
+            "value": "off"
+          }
+        ],
+        "condition": "(showtrack.value) && layout.value != 'spicylyrics'"
+      },
+      "controlspos": {
+        "order": 37,
+        "text": "Controls position",
+        "type": "combo",
+        "value": "info",
+        "options": [
+          {
+            "label": "Under the song info",
+            "value": "info"
+          },
+          {
+            "label": "Bottom of the screen",
+            "value": "bottom"
+          },
+          {
+            "label": "Top of the screen",
+            "value": "top"
+          }
+        ],
+        "condition": "(showtrack.value) && controls.value != 'off' && layout.value != 'spicylyrics'"
+      },
+      "infopos": {
+        "order": 38,
+        "text": "Song info position",
+        "type": "combo",
+        "value": "bl",
+        "options": [
+          {
+            "label": "Bottom left",
+            "value": "bl"
+          },
+          {
+            "label": "Bottom right",
+            "value": "br"
+          },
+          {
+            "label": "Top left",
+            "value": "tl"
+          },
+          {
+            "label": "Top right",
+            "value": "tr"
+          },
+          {
+            "label": "Center",
+            "value": "c"
+          }
+        ],
+        "condition": "layout.value == 'custom'"
+      },
+      "infosize": {
+        "order": 39,
+        "text": "Song info size",
+        "type": "slider",
+        "min": 50,
+        "max": 250,
+        "value": 100,
+        "editable": true,
+        "condition": "(showtrack.value) && layout.value != 'spicylyrics'"
+      },
+      "overlap": {
+        "order": 40,
+        "text": "When song info covers the lyrics",
+        "type": "combo",
+        "value": "info",
+        "options": [
+          {
+            "label": "Song info on top (blur lyrics)",
+            "value": "info"
+          },
+          {
+            "label": "Lyrics on top (blur song info)",
+            "value": "lyrics"
+          }
+        ],
+        "condition": "(showtrack.value) && layout.value == 'custom'"
+      },
+      "hdr_link": {
+        "order": 41,
+        "text": "<b>Lyrics &amp; Spotify (Glow Link)</b>",
+        "type": "text",
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_enabled": {
+        "order": 42,
+        "text": "Connect to Spotify via Glow Link",
+        "type": "bool",
+        "value": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_showlyrics": {
+        "order": 43,
+        "text": "Show lyrics",
+        "type": "bool",
+        "value": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_lyricspos": {
+        "order": 44,
+        "text": "Lyrics position",
+        "type": "combo",
+        "value": "left",
+        "options": [
+          {
+            "label": "Left",
+            "value": "left"
+          },
+          {
+            "label": "Right",
+            "value": "right"
+          },
+          {
+            "label": "Center",
+            "value": "center"
+          },
+          {
+            "label": "Bottom (karaoke)",
+            "value": "bottom"
+          }
+        ],
+        "condition": "layout.value == 'custom'"
+      },
+      "gl_lyricssize": {
+        "order": 45,
+        "text": "Lyrics size",
+        "type": "slider",
+        "min": 16,
+        "max": 80,
+        "value": 34,
+        "editable": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_lyricsoffset": {
+        "order": 46,
+        "text": "Lyrics timing (ms, + = earlier)",
+        "type": "slider",
+        "min": -2000,
+        "max": 2000,
+        "value": 0,
+        "editable": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_lyricssource": {
+        "order": 47,
+        "text": "Lyrics source",
+        "type": "combo",
+        "value": "auto",
+        "options": [
+          {
+            "label": "Spotify, then LRCLIB",
+            "value": "auto"
+          },
+          {
+            "label": "Spotify only",
+            "value": "spotify"
+          },
+          {
+            "label": "LRCLIB only",
+            "value": "lrclib"
+          }
+        ],
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_showliked": {
+        "order": 48,
+        "text": "Show liked heart",
+        "type": "bool",
+        "value": true,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_showqueue": {
+        "order": 49,
+        "text": "Show Up Next",
+        "type": "bool",
+        "value": false,
+        "condition": "layout.value != 'spicylyrics'"
+      },
+      "gl_queuecount": {
+        "order": 50,
+        "text": "Up Next songs",
+        "type": "slider",
+        "min": 1,
+        "max": 15,
+        "value": 6,
+        "editable": true,
+        "condition": "layout.value == 'custom'"
+      },
+      "gl_queuepos": {
+        "order": 51,
+        "text": "Up Next position",
+        "type": "combo",
+        "value": "top",
+        "options": [
+          {
+            "label": "Top",
+            "value": "top"
+          },
+          {
+            "label": "Middle (centered)",
+            "value": "middle"
+          },
+          {
+            "label": "Bottom",
+            "value": "bottom"
+          }
+        ],
+        "condition": "layout.value == 'custom'"
+      },
+      "gl_queuesize": {
+        "order": 52,
+        "text": "Up Next size",
+        "type": "slider",
+        "min": 50,
+        "max": 250,
+        "value": 100,
+        "editable": true,
+        "condition": "(gl_showqueue.value) && layout.value != 'spicylyrics'"
+      },
+      "uiscale": {
+        "order": 8,
+        "text": "Screen size (song info, lyrics, Up Next, controls)",
+        "type": "slider",
+        "min": 50,
+        "max": 100,
+        "step": 1,
+        "precision": 0,
+        "value": 100,
+        "fraction": false,
+        "condition": "layout.value != 'spicylyrics'"
+      }
+    }
+  }
+}

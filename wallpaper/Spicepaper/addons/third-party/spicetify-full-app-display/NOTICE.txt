@@ -1,0 +1,5 @@
+fullAppDisplay.js is Spicetify's "Full App Display" extension by khanhas and the Spicetify contributors,
+copied unmodified from https://github.com/spicetify/cli (Extensions/fullAppDisplay.js,
+commit d981fc30c3ca24b9ce0f34fcdf7011715b3ccad0). It is licensed under the GNU Lesser General Public
+License v2.1 (see LICENSE in this folder). Its source is the file itself.
+The wallpaper only uses this copy when your Spotify doesn't have Full App Display enabled.

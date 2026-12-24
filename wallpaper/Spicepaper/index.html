@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spicepaper</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0f; }
+  .bg {
+    position: fixed; inset: 0;
+    background-size: cover; background-position: center;
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  #flow { position: fixed; inset: -12vh -12vw; width: calc(100% + 24vw); height: calc(100% + 24vh);
+    filter: blur(70px) saturate(1.25); opacity: 0; transition: opacity 1.2s ease; z-index: 0; }
+  #flow.on { opacity: 1; }
+  #track.big { right: 7vw; top: 50%; transform: translateY(-50%); flex-direction: column; align-items: stretch;
+    text-align: center; width: calc(min(34vw, 60vh) * var(--s)); gap: calc(22px * var(--s)); }
+  #track.big #cover { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 14px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.55); transition: transform .15s ease-out; }
+  #track.big .t { font-size: calc(26px * var(--s)); }
+  #track.big .a { font-size: calc(18px * var(--s)); }
+  #track.big .al { font-size: calc(15px * var(--s)); }
+  #track.big .t, #track.big .a, #track.big .al { max-width: none; }
+  #track.big .prog { width: 100%; margin: calc(14px * var(--s)) 0 0; }
+  #track.big .prog .bar { height: calc(5px * var(--s)); }
+  #track.big .prog .times { font-size: calc(14px * var(--s)); }
+  #track.big.on { opacity: 1; }
+  #track.big.lcleft { right: auto; left: 7vw; }
+  body.lcmirror #gl-queue.compact { left: 56vw; }
+  body.lcmirror.thpanels #gl-queue.compact { left: calc(56vw - 26px); }
+  #glow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+  /* Layout "Spicy Lyrics add-on": the real add-on runs in its own frame; only the edge glow/bars stay on top. */
+  #spicyhost { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 2; background: #000; }
+  body.spicy > *:not(#glow):not(#spicyhost):not(script) { visibility: hidden !important; }
+  body.spicy #glow { z-index: 5; }
+  #art {
+    position: fixed; left: 50%; top: 50%; z-index: 2;
+    width: min(42vh, 42vw); height: min(42vh, 42vw);
+    border-radius: 14px; object-fit: cover;
+    box-shadow: 0 20px 80px rgba(0,0,0,.6);
+    transform: translate(-50%, -50%); opacity: 0; transition: opacity 1s ease;
+  }
+  #art.on { opacity: 1; }
+  #track {
+    --s: 1;
+    position: fixed; z-index: 4; display: flex; align-items: center; gap: calc(16px * var(--s));
+    font-family: "Segoe UI", system-ui, sans-serif; color: #fff;
+    opacity: 0; transition: opacity 0.8s ease; text-shadow: 0 2px 12px rgba(0,0,0,.6);
+  }
+  #track.on { opacity: 0.92; }
+  #track.bl { left: 48px; bottom: var(--edge-b, 44px); }
+  #track.br { right: 48px; bottom: var(--edge-b, 44px); flex-direction: row-reverse; text-align: right; }
+  #track.tl { left: 48px; top: var(--edge-t, 44px); }
+  #track.tr { right: 48px; top: var(--edge-t, 44px); flex-direction: row-reverse; text-align: right; }
+  #track.c  { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: column; text-align: center; }
+  #track.c.below { top: calc(50% + min(21vh, 21vw) + 28px); transform: translate(-50%, 0); }
+  #track.c #cover { width: calc(160px * var(--s)); height: calc(160px * var(--s)); }
+  #track.br .prog, #track.tr .prog { margin-left: auto; }
+  #track.c .prog { margin: calc(8px * var(--s)) auto 0; }
+  #cover { width: calc(64px * var(--s)); height: calc(64px * var(--s)); border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.5); object-fit: cover; flex: none; }
+  #cover:not([src]), #cover.hide { display: none; }
+  #track .t { font-size: calc(18px * var(--s)); font-weight: 600; }
+  #track .a { font-size: calc(14px * var(--s)); opacity: .8; }
+  #track .al { font-size: calc(13px * var(--s)); opacity: .6; font-style: italic; }
+  #track .t, #track .a, #track .al { max-width: 40vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #track .al:empty, #track .al.hide { display: none; }
+  #heart { display: none; margin-left: .45em; color: #1ed760; font-size: .9em;
+    filter: drop-shadow(0 0 6px rgba(30,215,96,.6)); }
+  #heart.on { display: inline; }
+  .prog { display: none; margin-top: calc(8px * var(--s)); width: calc(260px * var(--s)); }
+  .prog.on { display: block; }
+  .prog .bar { height: calc(3px * var(--s)); border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; }
+  .prog .fill { height: 100%; width: 0; background: #fff; border-radius: 3px; }
+  .prog .times { display: flex; justify-content: space-between; font-size: calc(11px * var(--s)); opacity: .65; margin-top: 4px;
+    font-variant-numeric: tabular-nums; }
+
+  /* Your Spicetify theme (sent by Glow Link): its colours, fonts and corner rounding */
+  body.sptheme #track, body.sptheme #gl-lyrics, body.sptheme #gl-queue { font-family: var(--th-font); color: var(--th-text); }
+  body.sptheme #track .t, body.sptheme #gl-queue h4 { font-family: var(--th-title-font); }
+  body.sptheme #track .a, body.sptheme #track .al, body.sptheme #gl-queue .a, body.sptheme #gl-queue .ctx { color: var(--th-sub); opacity: 1; }
+  body.sptheme #heart { color: var(--th-accent); filter: drop-shadow(0 0 6px rgba(var(--th-rgb-accent), .6)); }
+  body.sptheme .prog .bar { background: rgba(var(--th-rgb-text), .22); border-radius: var(--th-radius-small); }
+  body.sptheme .prog .fill { background: var(--th-accent); border-radius: var(--th-radius-small); }
+  body.sptheme #cover, body.sptheme #art, body.sptheme #track.big #cover, body.sptheme #gl-queue .q img { border-radius: var(--th-radius); }
+  body.sptheme .gl-line.cur { text-shadow: 0 0 18px rgba(var(--th-rgb-text), .45), 0 0 42px rgba(var(--th-rgb-accent), .55), 0 2px 12px rgba(0,0,0,.4); }
+  #thbg { position: fixed; inset: 0; z-index: 1; opacity: 0; transition: opacity 1.2s ease, background 1.2s ease; pointer-events: none;
+    background: radial-gradient(ellipse 70% 60% at 15% 20%, rgba(var(--th-rgb-accent), .16), transparent 70%),
+                radial-gradient(ellipse 60% 70% at 85% 85%, rgba(var(--th-rgb-accent), .10), transparent 70%), var(--th-main); }
+  #thbg.on { opacity: 1; }
+  #thbg.mix { opacity: .62; }
+
+  /* The theme's own boxes (borders, labels, rounding), copied from how it draws Spotify's panels */
+  body.thpanels #track, body.thpanels #gl-queue.on, #thframe {
+    border: var(--thp-border); border-radius: var(--thp-radius); background: var(--thp-bg); box-shadow: var(--thp-shadow); }
+  body.thpanels #track { padding: calc(16px * var(--s)) calc(20px * var(--s)); text-shadow: none; }
+  body.thpanels #gl-queue { padding: 16px 18px 8px; text-shadow: none; }
+  body.thpanels #gl-queue.compact { padding: 12px 14px 4px; left: calc(6vw - 26px); }
+  #thframe { position: fixed; z-index: 4; pointer-events: none; display: none; }
+  body.thpanels #thframe.on { display: block; }
+  body.thlabels #track::before, body.thlabels #gl-queue.on::before, body.thlabels #thframe::before {
+    position: absolute; top: 0; left: 10px; transform: translateY(-55%); line-height: 1.2; white-space: nowrap;
+    font-size: calc(14px * var(--s)); color: var(--thl-color); background: var(--thl-bg); font-family: var(--thl-font);
+    font-weight: var(--thl-weight); font-style: var(--thl-style); letter-spacing: var(--thl-spacing); text-transform: var(--thl-transform);
+    padding: 0 var(--thl-pad); }
+  body.thlabels #track::before { content: var(--thl-playing); }
+  body.thlabels #gl-queue.on::before { content: "Up Next"; font-size: 14px; }
+  body.thlabels #gl-queue h4 { display: none; }
+  body.thlabels #thframe::before { content: "Lyrics"; font-size: 14px; }
+  body.thpanels #gl-queue { position: fixed; }
+  body.thtext #track .t { font-weight: var(--tht-weight); letter-spacing: var(--tht-spacing); text-transform: var(--tht-transform); font-style: var(--tht-style); }
+  body.thtext #track .a { font-weight: var(--tha-weight); letter-spacing: var(--tha-spacing); text-transform: var(--tha-transform); }
+  body.thprog .prog .bar { background: var(--thpb-bg); border-radius: var(--thpb-radius); }
+  body.thprog .prog .fill { background: var(--thpb-fg); border-radius: var(--thpb-radius); }
+
+  /* Up Next squeezed next to the song info: cut off at the last song that fits, with a soft fade */
+  #gl-queue.fit { overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
+  /* Up Next position (Custom layout) */
+  body.qmiddle #gl-queue:not(.compact) { top: 50%; transform: translateY(-50%); }
+  body.qbottom #gl-queue:not(.compact) { top: auto; bottom: 8vh; }
+  /* Where the song info sits on top of the lyrics, soften what's behind it. Three layers, each a bit stronger
+     towards the middle and each fading out softly, so there's no visible edge. */
+  #trackbd { position: fixed; z-index: 5; pointer-events: none; display: none; --p: 120px; }
+  #trackbd.on { display: block; }
+  #trackbd > i { position: absolute; inset: calc(var(--p) * var(--k)); --f: calc(var(--p) * (1 - var(--k)) + 10px);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--f), #000 calc(100% - var(--f)), transparent),
+                        linear-gradient(to bottom, transparent, #000 var(--f), #000 calc(100% - var(--f)), transparent);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+            mask-image: linear-gradient(to right, transparent, #000 var(--f), #000 calc(100% - var(--f)), transparent),
+                        linear-gradient(to bottom, transparent, #000 var(--f), #000 calc(100% - var(--f)), transparent); }
+  #trackbd > i:nth-child(1) { --k: 0;   -webkit-backdrop-filter: blur(3px);  backdrop-filter: blur(3px); }
+  #trackbd > i:nth-child(2) { --k: .3;  -webkit-backdrop-filter: blur(7px) brightness(.92);  backdrop-filter: blur(7px) brightness(.92); }
+  #trackbd > i:nth-child(3) { --k: .55; -webkit-backdrop-filter: blur(13px) brightness(.9); backdrop-filter: blur(13px) brightness(.9); }
+  #track.over { z-index: 6; }
+  body.lyrtop #track.over { z-index: 4; }
+  #track.using { z-index: 7; }
+  body.lyrtop #gl-lyrics { z-index: 6; }
+
+  /* Playback controls (through Glow Link) */
+  .ctl { display: none; align-items: center; gap: calc(14px * var(--s)); margin-top: calc(10px * var(--s)); pointer-events: auto;
+    transition: opacity .35s ease; }
+  body.ctl-on .ctl { display: flex; }
+  body.ctl-hover .ctl { opacity: 0; }
+  body.ctl-hover #track:hover .ctl, body.ctl-hover #track.ctlshow .ctl { opacity: 1; }
+  .ctl button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative;
+    width: calc(26px * var(--s)); height: calc(26px * var(--s)); color: inherit; opacity: .8; transition: opacity .15s, transform .15s; }
+  .ctl button:hover { opacity: 1; transform: scale(1.08); }
+  .ctl svg { width: calc(16px * var(--s)); height: calc(16px * var(--s)); fill: currentColor; }
+  .ctl button.big { width: calc(36px * var(--s)); height: calc(36px * var(--s)); border-radius: 50%; background: #fff; color: #000; opacity: .95; }
+  body.sptheme .ctl button.big { background: var(--th-text); color: var(--th-main); }
+  .ctl button.on { color: #1ed760; opacity: 1; }
+  body.sptheme .ctl button.on { color: var(--th-accent); }
+  .ctl button.on::after { content: ""; position: absolute; bottom: calc(-3px * var(--s)); width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  #c-one { display: none; position: absolute; top: 0; right: 0; font: 700 calc(9px * var(--s)) system-ui, sans-serif; font-style: normal; }
+  #c-repeat.one #c-one { display: block; }
+  .ctl .vol { display: inline-flex; align-items: center; gap: 6px; }
+  .vbar { position: relative; width: calc(80px * var(--s)); height: calc(4px * var(--s)); border-radius: 3px; background: rgba(255,255,255,.25); cursor: pointer; }
+  .vbar::before { content: ""; position: absolute; inset: -8px 0; }
+  .vfill { position: absolute; left: 0; top: 0; bottom: 0; width: 70%; border-radius: 3px; background: #fff; }
+  body.sptheme .vfill { background: var(--th-accent); }
+  body.ctl-on #prog .bar { cursor: pointer; position: relative; }
+  body.ctl-on #prog .bar::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+  body.ctl-on #prog .bar:hover { height: calc(5px * var(--s)); }
+  body.ctl-on #heart { cursor: pointer; pointer-events: auto; }
+  /* Click a lyric line to jump there, or an Up Next song to play it */
+  body.ctl-on #gl-lyrics:not(.unsynced) .gl-line, body.ctl-on #gl-queue .q { pointer-events: auto; cursor: pointer; }
+  body.ctl-on #gl-lyrics:not(.unsynced) .gl-line:not(.cur):hover { opacity: .9 !important; filter: none !important; }
+  body.ctl-on #gl-queue .q { border-radius: 8px; margin-left: -6px !important; margin-right: -6px !important; padding: 3px 6px; transition: background .2s ease; }
+  body.ctl-on #gl-queue .q:hover { background: rgba(255,255,255,.08); }
+  #gl-queue .q.picked { background: rgba(255,255,255,.16); }
+
+  /* Controls get their own row under the cover and the text, ending where the progress bar ends */
+  /* Corner positions: a grid, so the controls row spans the cover + text without making the info wider */
+  #track.bl, #track.br, #track.tl, #track.tr { display: grid; grid-template-columns: auto auto; align-items: center; }
+  #track.br #cover, #track.tr #cover { grid-column: 2; grid-row: 1; }
+  #track.br > div:not(.ctlrow), #track.tr > div:not(.ctlrow) { grid-column: 1; grid-row: 1; }
+  #track .ctlrow { grid-column: 1 / -1; grid-row: 2; }
+  .ctlrow { display: none; justify-content: flex-start; min-width: 0; }
+  body.ctl-on .ctlrow { display: flex; }
+  #track.br .ctlrow, #track.tr .ctlrow { justify-content: flex-end; }
+  #track.c .ctlrow, #track.big .ctlrow { justify-content: center; flex-basis: auto; width: 100%; }
+  body.ctl-on .ctl { justify-content: space-between; width: var(--ctlw, auto); gap: calc(8px * var(--s)); margin-top: calc(2px * var(--s)); }
+  #track.big .ctl { width: 100%; }
+  .ctl button { flex: none; }
+  .ctl .vol { flex: 0 1 auto; min-width: 0; }
+  .vbar { flex: 0 1 auto; min-width: 36px; }
+
+  /* Controls at the bottom or top of the screen instead of under the song info */
+  #ctlbar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 7; display: none; --s: 1.15;
+    width: min(560px, 46vw); padding: 18px 24px; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
+  body.ctl-on.ctlbar-bottom #ctlbar { display: block; bottom: calc(var(--edge-b, 44px) - 26px); }
+  body.ctl-on.ctlbar-top #ctlbar { display: block; top: calc(var(--edge-t, 44px) - 26px); }
+  body.sptheme #ctlbar { font-family: var(--th-font); color: var(--th-text); }
+  #ctlbar .ctlrow { display: flex; justify-content: center; }
+  #ctlbar .ctl { width: 100%; }
+  body.ctl-hover #ctlbar:hover .ctl, body.ctl-hover #ctlbar.ctlshow .ctl { opacity: 1; }
+
+  /* Overlap without a backdrop layer (that one flickered in Wallpaper Engine while the lyrics move):
+     info on top = lyric lines passing under the info blur and fade; lyrics on top = the info itself blurs. */
+  .gl-line.under { filter: blur(5px) !important; opacity: calc(var(--gl-dim) * .5) !important; }
+  #track { transition: opacity 0.8s ease, filter .45s ease; }
+  body.lyrtop #track.over { filter: blur(3px) brightness(.75); }
+  #trackbd { display: none !important; }
+  /* "Screen size": song info, lyrics, Up Next and controls shrink together toward the middle, as if the
+     screen were smaller. Glow, bars and background stay full screen. */
+  #stage { position: fixed; inset: 0; z-index: 4; transform-origin: 50% 50%; transform: scale(var(--ui-scale, 1)); }
+</style>
+</head>
+<body>
+<canvas id="flow" width="64" height="36"></canvas>
+<div id="thbg"></div>
+<div class="bg" id="bg"></div>
+<div class="bg" id="bg2"></div>
+<img id="art" alt="">
+<canvas id="glow"></canvas>
+<div id="stage">
+<div id="thframe"></div>
+<div id="ctlbar"></div>
+<div id="trackbd"><i></i><i></i><i></i></div>
+<div id="track" class="bl">
+  <img id="cover" alt="">
+  <div>
+    <div class="t"><span id="title"></span><span id="heart" title="Liked">&#9829;</span></div>
+    <div class="a" id="artist"></div>
+    <div class="al" id="album"></div>
+    <div class="prog" id="prog"><div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div></div>
+  </div>
+  <div class="ctlrow">
+    <div class="ctl" id="ctl">
+      <button id="c-shuffle" title="Shuffle"><svg viewBox="0 0 16 16"><path d="M13.15 1.3 15.9 4l-2.75 2.7-.7-.7 1.55-1.5H12.2a2.5 2.5 0 0 0-2 1L5.5 12a3.5 3.5 0 0 1-2.8 1.4H.5v-1h2.2a2.5 2.5 0 0 0 2-1L9.4 5a3.5 3.5 0 0 1 2.8-1.5H14L12.45 2zM.5 3.5h2.2A3.5 3.5 0 0 1 5.5 5l.5.7-.6.8-.7-.9a2.5 2.5 0 0 0-2-1H.5zm9.4 6.2.7.9a2.5 2.5 0 0 0 2 1H14l-1.55-1.5.7-.7L15.9 12l-2.75 2.7-.7-.7L14 12.5h-1.8a3.5 3.5 0 0 1-2.8-1.5l-.5-.7z"/></svg></button>
+      <button id="c-prev" title="Previous"><svg viewBox="0 0 16 16"><path d="M3.3 1a.7.7 0 0 1 .7.7v5.15l9.95-5.744a.7.7 0 0 1 1.05.606v12.575a.7.7 0 0 1-1.05.607L4 9.149V14.3a.7.7 0 0 1-1.4 0V1.7a.7.7 0 0 1 .7-.7"/></svg></button>
+      <button id="c-play" class="big" title="Play / pause"><svg viewBox="0 0 16 16"><path id="c-play-path" d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288z"/></svg></button>
+      <button id="c-next" title="Next"><svg viewBox="0 0 16 16"><path d="M12.7 1a.7.7 0 0 0-.7.7v5.15L2.05 1.107A.7.7 0 0 0 1 1.712v12.575a.7.7 0 0 0 1.05.607L12 9.149V14.3a.7.7 0 0 0 1.4 0V1.7a.7.7 0 0 0-.7-.7"/></svg></button>
+      <button id="c-repeat" title="Repeat"><svg viewBox="0 0 16 16"><path d="M0 4.75A3.75 3.75 0 0 1 3.75 1h8.5A3.75 3.75 0 0 1 16 4.75v5a3.75 3.75 0 0 1-3.75 3.75H9.81l1 1.01a.75.75 0 0 1-1.06 1.06L7.33 13.15a.75.75 0 0 1 0-1.06l2.42-2.42a.75.75 0 1 1 1.06 1.06l-1 1h2.44a2.25 2.25 0 0 0 2.25-2.25v-5a2.25 2.25 0 0 0-2.25-2.25h-8.5A2.25 2.25 0 0 0 1.5 4.75v5A2.25 2.25 0 0 0 3.75 12H5v1.5H3.75A3.75 3.75 0 0 1 0 9.75z"/></svg><i id="c-one">1</i></button>
+      <button id="c-like" title="Like"><svg viewBox="0 0 16 16"><path id="c-like-path" d="M8 14.3 1.9 8.4A3.9 3.9 0 0 1 7.4 2.9L8 3.5l.6-.6a3.9 3.9 0 0 1 5.5 5.5z"/></svg></button>
+      <span class="vol"><button id="c-mute" title="Mute"><svg viewBox="0 0 16 16"><path id="c-vol-path" d="M9.741.85a.75.75 0 0 1 .375.65v13a.75.75 0 0 1-1.125.65l-6.925-4a3.64 3.64 0 0 1-1.33-4.967 3.64 3.64 0 0 1 1.33-1.332l6.925-4a.75.75 0 0 1 .75 0zm-6.924 5.3a2.14 2.14 0 0 0 0 3.7l5.8 3.35V2.8zm8.683 4.29V5.56a2.75 2.75 0 0 1 0 4.88"/></svg></button>
+        <span class="vbar" id="c-vbar"><span class="vfill" id="c-vfill"></span></span></span>
+    </div>
+  </div>
+</div>
+</div><!-- /stage -->
+
+<script src="glowlink-client.js"></script>
+<script>
+(() => {
+  // ---------- settings (overridden by Wallpaper Engine properties) ----------
+  const cfg = {
+    glowStyle: "soft",    // soft | neon | corners | bottom | off
+    colorMode: "album",   // album | rainbow | custom
+    customColor: [255, 60, 160],
+    glowSize: 140,        // px, base thickness of the glow
+    intensity: 0.8,       // 0..1 overall brightness
+    sensitivity: 0.6,     // 0..1 how hard the bass pushes the glow
+    spin: 0.2,            // 0..1 how fast colors travel around the edge
+    background: "cover",  // cover | centered | solid
+    blur: 60,             // px background blur, 0 = sharp
+    dim: 0.45,            // background brightness 0..1
+    artPulse: true,
+    bgColor: "#0a0a0f",
+    showBars: false,
+    barStyle: "blocks",   // blocks | rounded | wave | peaks | dots
+    barPlace: "bottom",   // bottom | top | topbottom | sides | around
+    barOrder: "lowhigh",  // lowhigh | mirror
+    barCount: 64,
+    barHeight: 0.12,      // fraction of screen height
+    coverWave: false,     // wave ring around the album cover
+    coverWaveStyle: "wave",
+    barPlaceBars: "bottom", barPlaceWave: "bottom",
+    coverWaveSize: 1,
+    barsAvoid: "fade",    // bars fade softly behind text ("off" = no fade)
+    barOpacity: 0.5,
+    showTrack: true,
+    showCover: true,
+    showAlbum: true,
+    showProgress: true,
+    infoPos: "bl",
+    infoSize: 1,
+    showLiked: true,
+    layout: "custom",     // custom | lyricscover
+  };
+  const userChoice = { background: "cover", infoPos: "bl", lyricsPos: "left", lcSide: "right", queuePos: "top", overlap: "info", controls: "hover", controlsPos: "info" };  // what the user picked (layout may override)
+  const addonChoice = { addon: "auto", mode: "default" };
+  const themeChoice = { use: "full", data: null, boxes: true };      // Spicetify theme: off | colors | full | mix (theme tint over album background)
+  // Wallpaper Engine cancels every local file a frame tries to load (since late 2026), so the add-on page
+  // can't be opened as a file. Its files are packed as text in addons/host-files.js, which this page may load,
+  // and the finished page is written into the frame.
+  const packed = {};
+  function loadPacked(src) {
+    return packed[src] || (packed[src] = new Promise(res => {
+      const s = document.createElement("script");
+      s.src = src + "?v=" + Date.now();   // never a cached copy
+      s.onload = () => res(true);
+      s.onerror = () => { delete packed[src]; res(false); };
+      document.head.appendChild(s);
+    }));
+  }
+  async function fillAddonFrame(f, want) {
+    const wantsSpicy = /addon=(auto|spicy)\b/.test(want);
+    const [ok] = await Promise.all([loadPacked("addons/host-files.js"),
+      wantsSpicy ? loadPacked("spicy/spicy-lyrics.text.js") : null]);   // only on a PC that has our own Spicy build
+    if (!f.isConnected) return;           // switched away while loading
+    const H = window.GlowLinkHostFiles;
+    if (!ok || !H) { console.error("[Glow Link] addons/host-files.js is missing"); return; }
+    const texts = Object.assign({}, H.texts);
+    if (wantsSpicy && window.GlowLinkSpicyText) texts["../spicy/spicy-lyrics.js"] = window.GlowLinkSpicyText;
+    const data = JSON.stringify({ query: want, scripts: H.scripts, texts }).replace(/</g, "\\u003c");
+    const run = "<script>(function(){const d=" + data + ";window.GlowLinkHostQuery=d.query;window.GlowLinkHostTexts=d.texts;" +
+      "for(const s of d.scripts){const e=document.createElement('script');e.textContent=s.code+'\\n//# sourceURL=glowlink-host/'+s.name;document.body.appendChild(e);}})();<\/script>";
+    f.srcdoc = H.page.replace("<!--SCRIPTS-->", () => run);
+  }
+  function applySpicyHost(on) {
+    let f = document.getElementById("spicyhost");
+    document.body.classList.toggle("spicy", on);
+    const want = "addon=" + addonChoice.addon + "&mode=" + addonChoice.mode;
+    if (on && f && f.dataset.want !== want) { f.remove(); f = null; }   // another add-on picked: start over
+    if (on && !f) {
+      f = document.createElement("iframe");
+      f.id = "spicyhost";
+      f.dataset.want = want;
+      f.setAttribute("allow", "autoplay; clipboard-write");
+      document.body.appendChild(f);
+      fillAddonFrame(f, want);
+    } else if (!on && f) {
+      f.remove();                                     // frees the add-on's memory and GPU when not used
+    }
+  }
+  function applyLayout() {
+    applySpicyHost(cfg.layout === "spicylyrics");
+    const lc = cfg.layout === "lyricscover";
+    cfg.background = (themeChoice.use === "full" && themeChoice.data) ? "theme" : lc ? "flow" : userChoice.background;
+    cfg.infoPos = lc ? "big" : userChoice.infoPos;
+    const mirror = lc && userChoice.lcSide === "left";               // big cover on the left, lyrics on the right
+    document.body.classList.toggle("lcmirror", mirror);
+    ["top", "middle", "bottom"].forEach(q => document.body.classList.toggle("q" + q, !lc && userChoice.queuePos === q));
+    if (GL) GL.applyProperties({ gl_lyricspos: { value: lc ? (mirror ? "right" : "left") : userChoice.lyricsPos }, gl_queuecompact: { value: lc } });
+  }
+  const GL = window.GlowLink || null;   // Glow Link: Spicetify bridge + lyrics (glowlink-client.js)
+  let glActive = false, lastWinMedia = null, liked = null, thumbSeen = false, lastThumb = "", hiRes = "";
+
+  const hasWE = typeof window.wallpaperRegisterAudioListener === "function";
+  const $ = id => document.getElementById(id);
+
+  // ---------- canvas setup ----------
+  const canvas = $("glow");
+  let ctx = canvas.getContext("2d");
+  const mainCtx = ctx;
+  const barCanvas = document.createElement("canvas"), barCtx = barCanvas.getContext("2d");   // bars before the text cut-outs
+  const low = document.createElement("canvas");   // low-res buffer: blur is cheap here
+  const lctx = low.getContext("2d");
+  const SCALE = 8;
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = window.devicePixelRatio || 1;
+    W = canvas.width = Math.round(innerWidth * DPR);
+    H = canvas.height = Math.round(innerHeight * DPR);
+    low.width = Math.ceil(W / SCALE);
+    low.height = Math.ceil(H / SCALE);
+    layoutTrack();
+    wake();
+  }
+  addEventListener("resize", resize);
+
+  // ---------- colors ----------
+  let colors = [[255, 70, 140], [80, 120, 255], [40, 220, 200]];
+  let shown = colors.map(c => c.slice());   // what is drawn, eases toward `colors`
+
+  function parseColor(s) {
+    if (!s) return null;
+    if (Array.isArray(s)) return s.slice(0, 3);
+    s = String(s).trim();
+    let m = s.match(/^#?([0-9a-f]{6})$/i);
+    if (m) { const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    m = s.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);
+    if (m) return [+m[1], +m[2], +m[3]];
+    const p = s.split(/\s+/).map(Number);           // WE "r g b" 0..1 format
+    if (p.length >= 3 && p.every(v => !isNaN(v))) return p.slice(0, 3).map(v => Math.round(v * 255));
+    return null;
+  }
+  function boost([r, g, b]) {                       // keep glow colors vivid and bright enough
+    const max = Math.max(r, g, b, 1), min = Math.min(r, g, b);
+    let k = max < 140 ? 140 / max : 1;
+    r *= k; g *= k; b *= k;
+    if (max - min < 25) { r = Math.min(255, r * 1.1); }
+    return [r, g, b].map(v => Math.min(255, Math.round(v)));
+  }
+  function hsl(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l);
+      return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+    return [f(0), f(8), f(4)];
+  }
+  // fallback: pull vivid colors from the cover ourselves
+  function extractFromImage(src, done) {
+    const img = new Image();
+    if (/^https?:/.test(src)) img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 32;
+      const x = c.getContext("2d"); x.drawImage(img, 0, 0, 32, 32);
+      let d;
+      try { d = x.getImageData(0, 0, 32, 32).data; } catch (e) { return; }   // image host doesn't allow reading pixels
+      const buckets = {};
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const sat = mx ? (mx - mn) / mx : 0;
+        if (mx < 40) continue;
+        let h = 0;
+        if (mx !== mn) {
+          if (mx === r) h = ((g - b) / (mx - mn)) % 6;
+          else if (mx === g) h = (b - r) / (mx - mn) + 2;
+          else h = (r - g) / (mx - mn) + 4;
+        }
+        const key = Math.round(((h * 60 + 360) % 360) / 30);
+        const bk = buckets[key] || (buckets[key] = { w: 0, r: 0, g: 0, b: 0 });
+        const w = 0.2 + sat * sat;
+        bk.w += w; bk.r += r * w; bk.g += g * w; bk.b += b * w;
+      }
+      const top = Object.values(buckets).sort((a, b) => b.w - a.w).slice(0, 3)
+        .map(k => [k.r / k.w, k.g / k.w, k.b / k.w]);
+      while (top.length && top.length < 3) top.push(top[top.length - 1]);
+      if (top.length) done(top);
+    };
+    img.src = src;
+  }
+  function setColors(list) {
+    const parsed = list.map(parseColor).filter(Boolean);
+    if (!parsed.length) return false;
+    while (parsed.length < 3) parsed.push(parsed[parsed.length - 1]);
+    colors = parsed.slice(0, 3).map(boost);
+    return true;
+  }
+  // palette actually drawn this frame (3 colors)
+  let pal = shown;
+  function updatePalette(hueT) {
+    if (cfg.colorMode === "rainbow") {
+      pal = [0, 120, 240].map(o => hsl(hueT * 40 + o, 0.9, 0.58));
+    } else if (cfg.colorMode === "custom") {
+      const c = cfg.customColor;
+      pal = [c, c.map(v => Math.min(255, v * 0.75 + 60)), c.map(v => v * 0.7)];
+    } else pal = shown;
+  }
+  function mix(t) {                                 // smooth color along 0..1 through the palette (looping)
+    t = ((t % 1) + 1) % 1 * 3;
+    const i = Math.floor(t), f = t - i, a = pal[i % 3], b = pal[(i + 1) % 3];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+
+  // ---------- background / track info ----------
+  const bgA = $("bg"), bgB = $("bg2");
+  let bgFront = bgA, coverSrc = "";
+  function bgFilter() {
+    return `blur(${cfg.blur}px) saturate(${cfg.blur > 0 ? 1.3 : 1.1}) brightness(${cfg.dim})`;
+  }
+  function styleBg(el) {
+    const pad = Math.round(cfg.blur * 1.5);         // hide blurred soft edges off-screen
+    el.style.inset = `-${pad}px`;
+    el.style.filter = bgFilter();
+  }
+  function setCover(src) {
+    if (src === coverSrc) return;
+    coverSrc = src;
+    $("cover").src = src;
+    $("art").src = src;
+    if (cfg.background === "solid" || cfg.background === "flow" || cfg.background === "theme") return;
+    const next = bgFront === bgA ? bgB : bgA;
+    styleBg(next);
+    next.style.backgroundImage = `url("${src}")`;
+    next.style.opacity = 1; bgFront.style.opacity = 0; bgFront = next;
+  }
+  function applyBackground() {
+    document.body.style.background = cfg.bgColor;
+    styleBg(bgA); styleBg(bgB);
+    if (cfg.background === "solid" || cfg.background === "flow" || cfg.background === "theme") { bgA.style.opacity = bgB.style.opacity = 0; }
+    else if (coverSrc) {
+      bgFront.style.backgroundImage = `url("${coverSrc}")`;
+      bgFront.style.opacity = 1;
+    }
+    $("thbg").classList.toggle("on", cfg.background === "theme");
+    $("thbg").classList.toggle("mix", cfg.background !== "theme" && themeChoice.use === "mix" && !!themeChoice.data);
+    $("art").classList.toggle("on", cfg.background === "centered" && !!coverSrc);
+    $("flow").classList.toggle("on", cfg.background === "flow");
+    drawFlow(0);
+    $("art").style.transform = "translate(-50%, -50%)";
+    layoutTrack();
+  }
+
+  let hasTitle = false;
+  function layoutTrack() {
+    const tr = $("track");
+    tr.className = cfg.infoPos;
+    if (cfg.infoPos === "c" && cfg.background === "centered") tr.classList.add("below");
+    tr.classList.toggle("on", cfg.showTrack && hasTitle);
+    let sz = cfg.infoSize;
+    if (cfg.infoPos === "big") {
+      // The big cover has to fit beside the lyrics and on the screen, however big the size setting is.
+      if (document.body.classList.contains("lcmirror")) tr.classList.add("lcleft");
+      const base = Math.min(innerWidth * .34, innerHeight * .6);
+      sz = Math.min(sz, (innerWidth * .42) / base, (innerHeight * .9) / (base + 170 + (document.body.classList.contains("ctl-on") ? 55 : 0)));
+    }
+    tr.style.setProperty("--s", sz);
+    $("cover").classList.toggle("hide", !cfg.showCover || (cfg.infoPos === "c" && cfg.background === "centered"));
+    $("album").classList.toggle("hide", !cfg.showAlbum);
+    $("prog").classList.toggle("on", cfg.showProgress && timeline.duration > 0);
+    // Song info and controls stay at a fixed distance from the edge whatever the bar height (Tent's choice):
+    // the bars draw behind them instead of pushing them away.
+    const barPx = 0;
+    const onBottom = ["bottom", "topbottom", "around"].includes(cfg.barPlace);
+    const onTop = ["top", "topbottom", "around"].includes(cfg.barPlace);
+    tr.style.setProperty("--edge-b", (44 + (onBottom ? barPx : 0)) + "px");
+    tr.style.setProperty("--edge-t", (44 + (onTop ? barPx : 0)) + "px");
+    document.documentElement.style.setProperty("--edge-b", (44 + (onBottom ? barPx : 0)) + "px");
+    document.documentElement.style.setProperty("--edge-t", (44 + (onTop ? barPx : 0)) + "px");
+  }
+  function setTrack(e) {
+    $("title").textContent = e.title || "";
+    $("artist").textContent = e.artist || e.albumArtist || "";
+    $("album").textContent = e.albumTitle || "";
+    hasTitle = !!e.title;
+    layoutTrack();
+  }
+
+  function setLiked(v) {
+    liked = v;
+    $("heart").classList.toggle("on", cfg.showLiked && v === true);
+  }
+  // Windows media info goes to Glow Link too (lyrics fallback); it only drives the display
+  // while Spotify isn't connected through Glow Link.
+  function onWinMedia(e) {
+    lastWinMedia = e;
+    if (GL) GL.feedMedia(e);
+    if (!glActive) setTrack(e);
+  }
+
+  // ---------- timeline (song position) ----------
+  const timeline = { position: 0, duration: 0, at: 0 };
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function updateProgress(now) {
+    if (!cfg.showProgress || !(timeline.duration > 0) || !cfg.showTrack) return;
+    let p = timeline.position + (isActive() ? (now - timeline.at) / 1000 : 0);
+    p = Math.min(p, timeline.duration);
+    if (window.seekPreviewActive && seekPreview >= 0) return;          // being dragged
+    $("fill").style.width = (100 * p / timeline.duration).toFixed(2) + "%";
+    $("pos").textContent = fmt(p);
+    $("dur").textContent = fmt(timeline.duration);
+  }
+
+  // ---------- audio analysis ----------
+  let bass = 0, env = 0, peak = 0.05, avg = 0, kick = 0;
+  const spectrum = new Float32Array(64), smooth = new Float32Array(64);
+  const peaks = new Float32Array(64), peakVel = new Float32Array(64);
+  let lastAudioActive = 0, specPeak = 0.1;
+
+  function onAudio(arr) {
+    // arr: 128 values, 0..63 left, 64..127 right (low -> high frequency)
+    let b = 0;
+    for (let i = 0; i < 6; i++) b += arr[i] + arr[64 + i];
+    b /= 12;
+    for (let i = 0; i < 64; i++) spectrum[i] = Math.min(1.5, (arr[i] + arr[64 + i]) / 2);
+    peak = Math.max(peak * 0.997, b, 0.05);          // auto-gain so volume level doesn't matter much
+    const n = Math.min(1, b / peak);
+    avg += (n - avg) * 0.05;
+    const hit = Math.max(0, n - avg * 1.15);
+    kick = Math.max(kick * 0.85, hit * 2.2);
+    bass = n;
+    if (b > 0.002) lastAudioActive = performance.now();
+    wake();
+  }
+
+  // ---------- playback state ----------
+  let mediaKnown = false, playing = true, fade = 0;
+  function isActive() {
+    if (mediaKnown) return playing;
+    return performance.now() - lastAudioActive < 2500;  // no media info: follow the audio
+  }
+
+  // ---------- render loop ----------
+  let running = false, angle = 0, hueT = 0, last = performance.now();
+  function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+      shown[i][j] += (colors[i][j] - shown[i][j]) * Math.min(1, dt * 2.5);
+
+    const target = isActive() ? 1 : 0;
+    fade += (target - fade) * Math.min(1, dt * (target ? 3 : 1.5));
+
+    const drive = Math.min(1.4, bass * 0.6 + kick);
+    env += (drive - env) * (drive > env ? 0.55 : 0.08);
+    const pulse = env * cfg.sensitivity * 1.6;
+
+    angle += dt * (0.05 + cfg.spin * 0.6) * (0.6 + pulse);
+    hueT += dt * (0.1 + cfg.spin * 1.5);
+    updatePalette(hueT);
+
+    // bar smoothing: quick rise, gentle fall; peak caps fall with gravity
+    let loud = 0;
+    for (let i = 0; i < 52; i++) loud = Math.max(loud, spectrum[i] * (1 + i / 48));
+    specPeak = Math.max(specPeak * Math.pow(0.6, dt), loud, 0.04);   // auto-gain for the bars
+    const norm = specPeak * 1.05;
+    for (let i = 0; i < 64; i++) {
+      const v = Math.pow(Math.min(1, (spectrum[i] / norm) * (1 + i / 48)), 0.65) * (target ? 1 : 0);
+      smooth[i] += (v - smooth[i]) * (v > smooth[i] ? 0.6 : 0.18);
+      if (smooth[i] >= peaks[i]) { peaks[i] = smooth[i]; peakVel[i] = 0; }
+      else { peakVel[i] += dt * 1.6; peaks[i] = Math.max(smooth[i], peaks[i] - peakVel[i] * dt); }
+    }
+
+    if (cfg.background === "centered" && cfg.artPulse) {
+      $("art").style.transform = `translate(-50%, -50%) scale(${(1 + Math.min(0.05, pulse * 0.035) * fade).toFixed(4)})`;
+    }
+    if (cfg.infoPos === "big") {
+      $("cover").style.transform = cfg.artPulse ? `scale(${(1 + Math.min(0.03, pulse * 0.02) * fade).toFixed(4)})` : "";
+    }
+    drawFlow(dt, pulse * fade);
+    updateProgress(now);
+
+    draw(pulse);
+
+    if (fade < 0.002 && target === 0) {           // fully faded and paused: stop drawing
+      ctx.clearRect(0, 0, W, H);
+      running = false;
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // "Flowing album colors": a few soft color blobs drifting on a tiny canvas, blown up and blurred by CSS.
+  const fctx = $("flow").getContext("2d");
+  let flowT = Math.random() * 100;
+  function drawFlow(dt, pulse) {
+    if (cfg.background !== "flow") return;
+    flowT += dt * (0.12 + cfg.spin * 0.5);
+    const w = 64, h = 36, c = shown;
+    const dark = (k, f) => [c[k][0] * f, c[k][1] * f, c[k][2] * f];
+    fctx.globalCompositeOperation = "source-over";
+    fctx.fillStyle = rgba(dark(2, 0.18), 1); fctx.fillRect(0, 0, w, h);
+    const blobs = [
+      [0, 0.30, 0.25, 0.9, 1.0], [1, 0.75, 0.70, 0.8, 0.8], [2, 0.20, 0.80, 0.7, 0.7], [0, 0.85, 0.20, 0.6, 0.6], [1, 0.50, 0.50, 0.5, 0.5],
+    ];
+    fctx.globalCompositeOperation = "lighter";
+    blobs.forEach(([k, x, y, r, f], i) => {
+      const px = (x + 0.22 * Math.sin(flowT * (0.7 + i * 0.13) + i * 2.1)) * w;
+      const py = (y + 0.25 * Math.cos(flowT * (0.5 + i * 0.11) + i * 1.3)) * h;
+      const rad = r * w * 0.55 * (1 + (pulse || 0) * 0.08);
+      const g = fctx.createRadialGradient(px, py, 0, px, py, rad);
+      g.addColorStop(0, rgba(dark(k, 0.55 * f * (0.6 + cfg.dim)), 1));
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      fctx.fillStyle = g; fctx.fillRect(0, 0, w, h);
+    });
+  }
+
+  function rgba(c, a) { return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`; }
+
+  function ringGradient(g, cx, cy, w, h) {
+    let grad;
+    if (g.createConicGradient) {
+      grad = g.createConicGradient(angle, cx, cy);
+      grad.addColorStop(0, rgba(pal[0], 1));
+      grad.addColorStop(0.33, rgba(pal[1], 1));
+      grad.addColorStop(0.66, rgba(pal[2], 1));
+      grad.addColorStop(1, rgba(pal[0], 1));
+    } else {
+      grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, rgba(pal[0], 1));
+      grad.addColorStop(0.5, rgba(pal[1], 1));
+      grad.addColorStop(1, rgba(pal[2], 1));
+    }
+    return grad;
+  }
+
+  // ---------- glow styles (drawn on the low-res buffer) ----------
+  function drawGlow(pulse) {
+    const lw = low.width, lh = low.height;
+    lctx.clearRect(0, 0, lw, lh);
+    if (cfg.glowStyle === "off") return false;
+    const thick = (cfg.glowSize * (0.75 + pulse * 0.9)) / SCALE;
+    const alpha = cfg.intensity * fade * (0.55 + Math.min(0.45, pulse * 0.6));
+    if (alpha < 0.002) return false;
+    const grad = ringGradient(lctx, lw / 2, lh / 2, lw, lh);
+
+    switch (cfg.glowStyle) {
+      case "soft":
+        lctx.globalAlpha = alpha;
+        lctx.filter = `blur(${Math.max(1, thick * 0.45)}px)`;
+        lctx.strokeStyle = grad; lctx.lineWidth = thick;
+        lctx.strokeRect(0, 0, lw, lh);
+        lctx.filter = `blur(${Math.max(0.5, thick * 0.15)}px)`;
+        lctx.globalAlpha = alpha * Math.min(1, kick * 0.8);
+        lctx.lineWidth = thick * 0.25;
+        lctx.strokeRect(0, 0, lw, lh);
+        break;
+      case "neon": {
+        // wide faint halo + a tight bright tube that flashes on kicks
+        const base = cfg.glowSize / SCALE;
+        lctx.globalAlpha = alpha * 0.55;
+        lctx.filter = `blur(${Math.max(1, base * 0.6)}px)`;
+        lctx.strokeStyle = grad; lctx.lineWidth = base * (0.8 + pulse * 0.6);
+        lctx.strokeRect(0, 0, lw, lh);
+        lctx.filter = `blur(${Math.max(0.4, base * 0.06)}px)`;
+        lctx.globalAlpha = Math.min(1, cfg.intensity * fade * (0.7 + kick * 0.6));
+        lctx.lineWidth = Math.max(1, base * 0.14);
+        const inset = base * 0.12;
+        lctx.strokeRect(inset, inset, lw - inset * 2, lh - inset * 2);
+        break;
+      }
+      case "corners": {
+        const r = thick * 3.2;
+        const pts = [[0, 0], [lw, 0], [lw, lh], [0, lh]];
+        lctx.globalAlpha = alpha;
+        pts.forEach(([x, y], i) => {
+          const c = mix(i / 4 + angle / (Math.PI * 2));
+          const g = lctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, rgba(c, 1)); g.addColorStop(0.45, rgba(c, 0.45)); g.addColorStop(1, rgba(c, 0));
+          lctx.fillStyle = g;
+          lctx.fillRect(x - r, y - r, r * 2, r * 2);
+        });
+        break;
+      }
+      case "bottom": {
+        const hgt = thick * 2.4;
+        const g = lctx.createLinearGradient(0, 0, lw, 0);
+        const o = (angle / (Math.PI * 2)) % 1;
+        for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, rgba(mix(k / 6 + o), 1));
+        lctx.globalAlpha = alpha;
+        lctx.filter = `blur(${Math.max(1, hgt * 0.35)}px)`;
+        lctx.fillStyle = g;
+        lctx.fillRect(-hgt, lh - hgt * 0.55, lw + hgt * 2, hgt);
+        break;
+      }
+    }
+    lctx.filter = "none";
+    lctx.globalAlpha = 1;
+    return true;
+  }
+
+  // ---------- spectrum bars ----------
+  function sampleBin(u, arr) {                     // u 0..1 low->high, linear interp over 64 bins
+    const x = Math.min(63, Math.max(0, u * 52));    // top bins are mostly silent: use the lower ~80%
+    const i = Math.floor(x), f = x - i;
+    return arr[i] + ((arr[Math.min(63, i + 1)] - arr[i]) * f);
+  }
+  const WAVE_STYLES = ["wave", "waveline", "wavelayers"];
+  function edgesFor(place) {
+    // each edge: origin, along-axis unit vector, inward normal, length. Lows start at origin.
+    // All around (bar styles): the top/bottom bars own the corners and the side bars run only between them.
+    const m = place === "around" ? Math.round(H * cfg.barHeight) : 0;
+    // Corners: a strip through the top-left and bottom-right corners, at 45 degrees, bars growing toward the middle.
+    const r2 = Math.SQRT1_2, CL = (W + H) * 0.8;
+    const E = {
+      cornerTL: { x: -CL / 2 * r2, y: CL / 2 * r2, ax: r2, ay: -r2, nx: r2, ny: r2, L: CL, k: 3.4 },
+      cornerBR: { x: W + CL / 2 * r2, y: H - CL / 2 * r2, ax: -r2, ay: r2, nx: -r2, ny: -r2, L: CL, k: 3.4 },
+      cornerTR: { x: W - CL / 2 * r2, y: -CL / 2 * r2, ax: r2, ay: r2, nx: -r2, ny: r2, L: CL, k: 3.4 },
+      cornerBL: { x: CL / 2 * r2, y: H + CL / 2 * r2, ax: -r2, ay: -r2, nx: r2, ny: -r2, L: CL, k: 3.4 },
+      bottom: { x: 0, y: H, ax: 1, ay: 0, nx: 0, ny: -1, L: W },
+      top:    { x: 0, y: 0, ax: 1, ay: 0, nx: 0, ny: 1, L: W },
+      left:   { x: 0, y: H - m, ax: 0, ay: -1, nx: 1, ny: 0, L: Math.max(10, H - 2 * m) },
+      right:  { x: W, y: H - m, ax: 0, ay: -1, nx: -1, ny: 0, L: Math.max(10, H - 2 * m) },
+    };
+    return ({
+      bottom: [E.bottom], top: [E.top], topbottom: [E.bottom, E.top],
+      sides: [E.left, E.right], around: [E.bottom, E.top, E.left, E.right], corners: [E.cornerTL, E.cornerBR], corners2: [E.cornerTR, E.cornerBL],
+      corners4: [E.cornerTL, E.cornerTR, E.cornerBR, E.cornerBL],
+    })[place] || [E.bottom];
+  }
+  // Wave styles share one painter: trace(values, forFill) builds the path, g is the colour gradient.
+  function paintWave(trace, g, op, vals, pks, rule, style) {
+    const fill = (vv, a) => { ctx.beginPath(); trace(vv, true); ctx.globalAlpha = Math.min(1, op * a); ctx.fillStyle = g; ctx.fill(rule || "nonzero"); };
+    const line = (vv, a, lw) => { ctx.beginPath(); trace(vv, false); ctx.globalAlpha = Math.min(1, op * a); ctx.strokeStyle = g; ctx.lineWidth = lw * DPR; ctx.lineJoin = "round"; ctx.stroke(); };
+    switch (style || cfg.barStyle) {
+      case "waveline":                                   // just a glowing line
+        line(vals, 0.25, 10); line(vals, 0.5, 5); line(vals, 1.8, 2.2);
+        break;
+      case "wavelayers":                                 // three stacked translucent waves
+        fill(pks, 0.2); fill(vals, 0.32); fill(vals.map(v => v * 0.55), 0.45); line(vals, 1.2, 1.5);
+        break;
+      default:
+        fill(vals, 0.55); line(vals, 1.8, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawBars(only) {
+    const maxH0 = H * cfg.barHeight, maxH = maxH0;
+    const op = cfg.barOpacity * Math.max(0.35, cfg.intensity) * fade;
+    if (op < 0.003) return;
+    const isWave = WAVE_STYLES.includes(cfg.barStyle);
+    if (cfg.barPlace === "around" && isWave && !only) return drawLoop(maxH, op);
+    for (const e of (only ? [only] : edgesFor(cfg.barPlace))) {
+      const n = Math.max(4, Math.round(cfg.barCount * e.L / W));
+      const bw = e.L / n, maxH = maxH0 * (e.k || 1);
+      ctx.setTransform(e.ax, e.ay, e.nx, e.ny, e.x, e.y);   // local: x along edge, y into the screen
+      const vals = new Array(n), pks = new Array(n);
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        const u = (cfg.barOrder === "mirror" || e.k) ? Math.abs(2 * t - 1) : t;
+        vals[k] = sampleBin(u, smooth);
+        pks[k] = sampleBin(u, peaks);
+      }
+      const colAt = k => mix(k / n * 0.999);
+      switch (cfg.barStyle) {
+        case "blocks": {
+          const gap = Math.max(1, bw * 0.12);
+          for (let k = 0; k < n; k++) {
+            ctx.fillStyle = rgba(colAt(k), op);
+            ctx.fillRect(k * bw + gap / 2, 0, bw - gap, vals[k] * maxH);
+          }
+          break;
+        }
+        case "rounded": {
+          const w = Math.max(2, bw * 0.55), r = w / 2;
+          for (let k = 0; k < n; k++) {
+            const h = Math.max(w, vals[k] * maxH), x = k * bw + (bw - w) / 2;
+            const c = colAt(k);
+            ctx.fillStyle = rgba(c, op * 0.35);       // soft halo
+            pill(x - w * 0.35, -r, w * 1.7, h + r * 1.7, r * 1.7);
+            ctx.fillStyle = rgba(c, Math.min(1, op * 1.6));
+            pill(x, -r, w, h + r, r);
+          }
+          break;
+        }
+        case "wave": case "waveline": case "wavelayers": {
+          const g = ctx.createLinearGradient(0, 0, e.L, 0);
+          for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, rgba(mix(k / 6 * 0.999), 1));
+          const trace = (vv, forFill) => {
+            let px = 0, py = vv[0] * maxH;
+            if (forFill) { ctx.moveTo(0, 0); ctx.lineTo(0, py); } else ctx.moveTo(0, py);
+            for (let k = 1; k < n; k++) {
+              const x = (k + 0.5) * bw, y = vv[k] * maxH;
+              ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+              px = x; py = y;
+            }
+            ctx.lineTo(e.L, py);
+            if (forFill) { ctx.lineTo(e.L, 0); ctx.closePath(); }
+          };
+          paintWave(trace, g, op, vals, pks);
+          break;
+        }
+        case "peaks": {
+          const w = Math.max(1, bw * 0.4), cap = Math.max(2, 3 * DPR);
+          for (let k = 0; k < n; k++) {
+            const c = colAt(k), x = k * bw + (bw - w) / 2;
+            ctx.fillStyle = rgba(c, op);
+            ctx.fillRect(x, 0, w, vals[k] * maxH);
+            ctx.fillStyle = rgba(c.map(v => Math.min(255, v + 90)), Math.min(1, op * 2));
+            ctx.fillRect(x - w * 0.3, pks[k] * maxH + cap, w * 1.6, cap);
+          }
+          break;
+        }
+        case "dots": {
+          const seg = Math.max(3, Math.min(bw * 0.8, maxH / 14)), w = bw * 0.7;
+          const rows = Math.floor(maxH / seg);
+          for (let k = 0; k < n; k++) {
+            const lit = Math.round(vals[k] * rows), c = colAt(k), x = k * bw + (bw - w) / 2;
+            for (let j = 0; j < lit; j++) {
+              ctx.fillStyle = rgba(c, op * (0.55 + 0.45 * (j / rows)) * 1.4);
+              ctx.fillRect(x, j * seg + seg * 0.2, w, seg * 0.6);
+            }
+          }
+          break;
+        }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // ---------- bars all around: one connected loop with rounded corners ----------
+  // The loop starts at the bottom centre and runs right, up, across the top, down and back. Lows sit at the
+  // bottom centre and highs at the top centre on both sides, so the spectrum is continuous all the way round.
+  // In the corners each bar is a wedge between two normals of the arc, so neighbours never overlap.
+  function loopShape(R, X = 0, Y = 0, RW = W, RH = H) {
+    const a = RW / 2 - R, sx = RW - 2 * R, sy = RH - 2 * R, q = Math.PI * R / 2, X2 = X + RW, Y2 = Y + RH;
+    const seg = [
+      { L: a,  f: t => [X + RW / 2 + t, Y2, 0, -1] },
+      { L: q,  c: [X2 - R, Y2 - R], th: Math.PI / 2 },
+      { L: sy, f: t => [X2, Y2 - R - t, -1, 0] },
+      { L: q,  c: [X2 - R, Y + R], th: 0 },
+      { L: sx, f: t => [X2 - R - t, Y, 0, 1] },
+      { L: q,  c: [X + R, Y + R], th: -Math.PI / 2 },
+      { L: sy, f: t => [X, Y + R + t, 1, 0] },
+      { L: q,  c: [X + R, Y2 - R], th: -Math.PI },
+      { L: a,  f: t => [X + R + t, Y2, 0, -1] },
+    ];
+    let P = 0; for (const g of seg) { g.s = P; P += g.L; }
+    const at = s => {                       // -> [x, y, inward nx, inward ny]
+      s = ((s % P) + P) % P;
+      let g = seg[0];
+      for (const x of seg) { if (s >= x.s) g = x; else break; }
+      const t = Math.min(g.L, s - g.s);
+      if (g.f) return g.f(t);
+      const th = g.th - t / R, cx = Math.cos(th), cy = Math.sin(th);
+      return [g.c[0] + R * cx, g.c[1] + R * cy, -cx, -cy];
+    };
+    return { P, at };
+  }
+  function drawLoop(maxH, op, box) {
+    // box: {x, y, w, h, r} draws the wave outward around that box (the cover) instead of inward from the screen edge.
+    const dir = box ? -1 : 1;
+    const R = box ? Math.max(1, Math.min(box.r, box.w / 2 - 1, box.h / 2 - 1))
+                  : Math.max(2, Math.min(Math.min(W, H) / 2 - 1, Math.max(maxH * 1.25, 48 * DPR)));
+    const { P, at } = box ? loopShape(R, box.x, box.y, box.w, box.h) : loopShape(R);
+    const st = box ? (WAVE_STYLES.includes(cfg.coverWaveStyle) ? cfg.coverWaveStyle : "wave") : cfg.barStyle;
+    const n = box ? Math.max(24, Math.round(P / (9 * DPR) / 2) * 2) : Math.max(16, Math.round(cfg.barCount * P / W / 2) * 2);
+    const bw = P / n;
+    const vals = new Array(n), pks = new Array(n), cols = new Array(n);
+    for (let k = 0; k < n; k++) {
+      const sm = (k + 0.5) * bw, u = Math.min(sm, P - sm) / (P / 2);   // 0 bottom centre .. 1 top centre
+      vals[k] = sampleBin(u, smooth); pks[k] = sampleBin(u, peaks); cols[k] = mix(u * 0.999);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // wedge between arc positions s0..s1, from depth d0 to d1 (inwards)
+    const quad = (s0, s1, d0, d1) => {
+      const A = at(s0), B = at(s1);
+      ctx.beginPath();
+      ctx.moveTo(A[0] + A[2] * d0, A[1] + A[3] * d0);
+      ctx.lineTo(B[0] + B[2] * d0, B[1] + B[3] * d0);
+      ctx.lineTo(B[0] + B[2] * d1, B[1] + B[3] * d1);
+      ctx.lineTo(A[0] + A[2] * d1, A[1] + A[3] * d1);
+      ctx.closePath(); ctx.fill();
+    };
+    switch (st) {
+      case "wave": case "waveline": case "wavelayers": {
+        // Smooth closed curve all the way round; colours follow the loop via a conic gradient.
+        const cx = box ? box.x + box.w / 2 : W / 2, cy = box ? box.y + box.h / 2 : H / 2;
+        let g;
+        if (ctx.createConicGradient) {
+          g = ctx.createConicGradient(0, cx, cy);
+          const stops = [];
+          for (let k = 0; k < 48; k++) {
+            const sm = (k + 0.5) * P / 48, A = at(sm), u = Math.min(sm, P - sm) / (P / 2);
+            let ang = Math.atan2(A[1] - cy, A[0] - cx); if (ang < 0) ang += Math.PI * 2;
+            stops.push([ang / (Math.PI * 2), mix(u * 0.999)]);
+          }
+          stops.sort((x, y) => x[0] - y[0]);
+          for (const [o, c] of stops) g.addColorStop(o, rgba(c, 1));
+        } else g = rgba(cols[0], 1);
+        const curveOf = vv => {
+          const pp = [];
+          for (let k = 0; k < n; k++) { const sm = (k + 0.5) * bw, A = at(sm), h = vv[k] * maxH * dir; pp.push([A[0] + A[2] * h, A[1] + A[3] * h]); }
+          return pp;
+        };
+        const trace = (vv, forFill) => {
+          const p2 = curveOf(vv);
+          if (forFill && !box) ctx.rect(-4, -4, W + 8, H + 8);   // screen: fill from the very edge
+          else if (forFill) {                    // cover: the ring between the cover and the wave
+            const B = at(0); ctx.moveTo(B[0], B[1]);
+            for (let k = 1; k <= 64; k++) { const A = at(k * P / 64); ctx.lineTo(A[0], A[1]); }
+            ctx.closePath();
+          }
+          const m0 = [(p2[n - 1][0] + p2[0][0]) / 2, (p2[n - 1][1] + p2[0][1]) / 2];
+          ctx.moveTo(m0[0], m0[1]);
+          for (let k = 0; k < n; k++) {
+            const a = p2[k], b = p2[(k + 1) % n];
+            ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+          }
+          ctx.closePath();
+        };
+        paintWave(trace, g, op, vals, pks, "evenodd", st);
+        break;
+      }
+      case "rounded": {
+        const w = Math.max(2 * DPR, bw * 0.55);
+        for (let k = 0; k < n; k++) {
+          const s0 = k * bw + (bw - w) / 2, s1 = s0 + w, h = Math.max(w, vals[k] * maxH), c = cols[k];
+          const M = at((s0 + s1) / 2);
+          ctx.fillStyle = rgba(c, op * 0.35);
+          quad(s0 - w * 0.35, s1 + w * 0.35, -w, h + w * 0.5);
+          ctx.fillStyle = rgba(c, Math.min(1, op * 1.6));
+          quad(s0, s1, -w, h - w / 2);
+          ctx.beginPath(); ctx.arc(M[0] + M[2] * (h - w / 2), M[1] + M[3] * (h - w / 2), w / 2, 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      }
+      case "peaks": {
+        const w = Math.max(1, bw * 0.4), cap = Math.max(2, 3 * DPR);
+        for (let k = 0; k < n; k++) {
+          const s0 = k * bw + (bw - w) / 2, c = cols[k];
+          ctx.fillStyle = rgba(c, op);
+          quad(s0, s0 + w, 0, vals[k] * maxH);
+          ctx.fillStyle = rgba(c.map(v => Math.min(255, v + 90)), Math.min(1, op * 2));
+          quad(s0 - w * 0.3, s0 + w * 1.3, pks[k] * maxH + cap, pks[k] * maxH + cap * 2);
+        }
+        break;
+      }
+      case "dots": {
+        const seg = Math.max(3, Math.min(bw * 0.8, maxH / 14)), w = bw * 0.7, rows = Math.floor(maxH / seg);
+        for (let k = 0; k < n; k++) {
+          const lit = Math.round(vals[k] * rows), c = cols[k], s0 = k * bw + (bw - w) / 2;
+          for (let j = 0; j < lit; j++) {
+            ctx.fillStyle = rgba(c, op * (0.55 + 0.45 * (j / rows)) * 1.4);
+            quad(s0, s0 + w, j * seg + seg * 0.2, j * seg + seg * 0.8);
+          }
+        }
+        break;
+      }
+      default: {                                      // blocks
+        const gap = Math.max(1, bw * 0.12);
+        for (let k = 0; k < n; k++) {
+          ctx.fillStyle = rgba(cols[k], op);
+          quad(k * bw + gap / 2, (k + 1) * bw - gap / 2, 0, vals[k] * maxH);
+        }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function pill(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    ctx.fill();
+  }
+
+  function draw(pulse) {
+    const hasGlow = drawGlow(pulse);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    if (hasGlow) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(low, 0, 0, W, H);
+    }
+    if (cfg.showBars) {
+      const holes = cfg.barsAvoid === "off" ? [] : barHoles();
+      if (!holes.length) drawBars();
+      else {
+        // Bars on their own layer, faded (not removed) behind the song info, lyrics, Up Next and controls
+        // with a wide soft mask, then added to the glow.
+        if (barCanvas.width !== W || barCanvas.height !== H) { barCanvas.width = W; barCanvas.height = H; }
+        barCtx.setTransform(1, 0, 0, 1, 0, 0);
+        barCtx.globalCompositeOperation = "source-over";
+        barCtx.clearRect(0, 0, W, H);
+        ctx = barCtx; drawBars(); ctx = mainCtx;
+        barCtx.setTransform(1, 0, 0, 1, 0, 0);
+        barCtx.globalCompositeOperation = "destination-out";
+        barCtx.drawImage(holeMask(holes), 0, 0, W, H);
+        barCtx.globalCompositeOperation = "source-over";
+        ctx.drawImage(barCanvas, 0, 0);
+      }
+    }
+    if (cfg.coverWave) {
+      const b = coverBox();
+      if (b) {
+        const op = Math.max(0.35, cfg.barOpacity) * Math.max(0.35, cfg.intensity) * fade * Math.min(1, b.a || 1);
+        if (op > 0.003) drawLoop(Math.min(b.w, b.h) * 0.2 * cfg.coverWaveSize, op, b);
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  // Where the album cover is on screen (canvas pixels), refreshed a few times a second.
+  let coverCache = null, coverAt = 0;
+  function coverBox() {
+    const now = performance.now();
+    if (now - coverAt < 200) return coverCache;
+    coverAt = now; coverCache = null;
+    for (const id of ["cover", "art"]) {
+      const el = $(id);
+      if (!el || el.classList.contains("hide") || !el.getAttribute("src")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) continue;
+      if (id === "cover" && !$("track").classList.contains("on")) continue;   // song info switched off
+      let hidden = false, alpha = parseFloat(cs.opacity);
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const ps = getComputedStyle(p);
+        if (ps.display === "none" || ps.visibility === "hidden") { hidden = true; break; }
+        alpha *= parseFloat(ps.opacity);
+      }
+      if (hidden || alpha < 0.05) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20) continue;
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      const sc = r.width / (el.offsetWidth || r.width);      // the Screen size setting scales the stage
+      coverCache = { x: r.left * DPR, y: r.top * DPR, w: r.width * DPR, h: r.height * DPR, r: rad * sc * DPR, a: alpha };
+      break;
+    }
+    return coverCache;
+  }
+
+  // Soft mask of the text areas, rebuilt only when they move. Drawn at quarter size: the blur is cheap and smooth.
+  const maskCanvas = document.createElement("canvas"), maskCtx = maskCanvas.getContext("2d");
+  let maskKey = "";
+  function holeMask(holes) {
+    const q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q);
+    const key = w + "x" + h + ":" + holes.map(r => [r.l, r.t, r.r, r.b].map(Math.round).join(",")).join("|");
+    if (key === maskKey) return maskCanvas;
+    maskKey = key;
+    maskCanvas.width = w; maskCanvas.height = h;
+    const k = DPR / q, F = 34 * k, P = 6 * k;
+    maskCtx.clearRect(0, 0, w, h);
+    maskCtx.filter = "blur(" + F.toFixed(1) + "px)";
+    maskCtx.fillStyle = "rgba(0,0,0,.8)";                        // bars stay faintly visible over the text
+    for (const r of holes) {
+      const x = r.l * k - P, y = r.t * k - P, ww = (r.r - r.l) * k + P * 2, hh = (r.b - r.t) * k + P * 2;
+      maskCtx.beginPath();
+      if (maskCtx.roundRect) maskCtx.roundRect(x, y, ww, hh, F); else maskCtx.rect(x, y, ww, hh);
+      maskCtx.fill();
+    }
+    maskCtx.filter = "none";
+    return maskCanvas;
+  }
+
+  // Screen areas the bars fade out behind (refreshed a few times a second, not every frame).
+  let holeCache = [], holeAt = 0;
+  function barHoles() {
+    if (!cfg.barsAvoid || cfg.barsAvoid === "off") return [];
+    const now = performance.now();
+    if (now - holeAt < 250) return holeCache;
+    holeAt = now;
+    const out = [], vis = el => {
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight ? r : null;
+    };
+    const add = r => r && out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    const tr = $("track");
+    if (tr && tr.classList.contains("on")) add(vis(tr));
+    const q = document.getElementById("gl-queue");
+    if (q && q.classList.contains("on")) add(vis(q));
+    add(vis($("ctlbar")));
+    // Lyrics: only where the text actually is (lines can be much narrower than the lyrics area).
+    const ly = document.getElementById("gl-lyrics");
+    if (vis(ly)) {
+      const rg = document.createRange();
+      let u = null;
+      ly.querySelectorAll(".gl-line").forEach(line => {
+        if (parseFloat(getComputedStyle(line).opacity) < 0.12) return;
+        rg.selectNodeContents(line);
+        const r = rg.getBoundingClientRect();
+        if (r.width < 2 || r.bottom < 0 || r.top > innerHeight) return;
+        u = u ? { l: Math.min(u.l, r.left), t: Math.min(u.t, r.top), r: Math.max(u.r, r.right), b: Math.max(u.b, r.bottom) }
+              : { l: r.left, t: r.top, r: r.right, b: r.bottom };
+      });
+      if (u) out.push(u);
+    }
+    holeCache = out;
+    return out;
+  }
+
+  // ---------- Wallpaper Engine hooks ----------
+  window.wallpaperPropertyListener = {
+    applyUserProperties(p) {
+      const v = k => p[k] && p[k].value;
+      const has = k => p[k] !== undefined;
+      if (has("glowstyle")) cfg.glowStyle = v("glowstyle");
+      if (has("colormode")) cfg.colorMode = v("colormode");
+      if (has("customcolor")) { const c = parseColor(v("customcolor")); if (c) cfg.customColor = c; }
+      if (has("glowsize")) cfg.glowSize = v("glowsize");
+      if (has("intensity")) cfg.intensity = v("intensity") / 100;
+      if (has("beatsensitivity")) cfg.sensitivity = v("beatsensitivity") / 100;
+      if (has("spinspeed")) cfg.spin = v("spinspeed") / 100;
+      if (has("background")) userChoice.background = v("background");
+      if (has("layout")) cfg.layout = v("layout");
+      if (has("fsaddon")) addonChoice.addon = v("fsaddon");
+      if (has("fsmode")) addonChoice.mode = v("fsmode");
+      if (has("sptheme")) { themeChoice.use = v("sptheme"); applyTheme(); }
+      if (has("spstyle")) { themeChoice.boxes = !!v("spstyle"); applyTheme(); }
+      if (has("bgblur")) cfg.blur = v("bgblur");
+      if (has("bgbrightness")) cfg.dim = v("bgbrightness") / 100;
+      if (has("artpulse")) cfg.artPulse = v("artpulse");
+      if (has("bgcolor")) { const c = parseColor(v("bgcolor")); if (c) cfg.bgColor = `rgb(${c})`; }
+      if (has("showbars")) cfg.showBars = v("showbars");
+      if (has("barstyle")) cfg.barStyle = v("barstyle");
+      if (has("barplace")) cfg.barPlaceBars = v("barplace");
+      if (has("waveplace")) cfg.barPlaceWave = v("waveplace");
+      // bar styles and wave styles have their own position setting ("all around" is for waves only)
+      if (has("barstyle") || has("barplace") || has("waveplace"))
+        cfg.barPlace = ["wave", "waveline", "wavelayers"].includes(cfg.barStyle) ? cfg.barPlaceWave : cfg.barPlaceBars;
+      if (has("coverwavestyle")) cfg.coverWaveStyle = v("coverwavestyle");
+      if (has("barorder")) cfg.barOrder = v("barorder");
+      if (has("barcount")) cfg.barCount = v("barcount");
+      if (has("barheight")) cfg.barHeight = v("barheight") / 100;
+      if (has("coverwave")) cfg.coverWave = !!v("coverwave");
+      if (has("coverwavesize")) cfg.coverWaveSize = v("coverwavesize") / 100;
+      if (has("barsavoid")) cfg.barsAvoid = (v("barsavoid") === false || v("barsavoid") === "off") ? "off" : "fade";
+      if (has("baropacity")) cfg.barOpacity = v("baropacity") / 100;
+      if (has("showtrack")) cfg.showTrack = v("showtrack");
+      if (has("showcover")) cfg.showCover = v("showcover");
+      if (has("showalbum")) cfg.showAlbum = v("showalbum");
+      if (has("showprogress")) cfg.showProgress = v("showprogress");
+      if (has("infopos")) userChoice.infoPos = v("infopos") === "big" ? "br" : v("infopos");   // big cover is its own layout now
+      if (has("infosize")) cfg.infoSize = v("infosize") / 100;
+      if (has("uiscale")) { uiScale = Math.max(.5, Math.min(1, v("uiscale") / 100)); document.documentElement.style.setProperty("--ui-scale", uiScale); setTimeout(() => { placeQueue(); placeFrame(); sizeControls(); }, 50); }
+      if (has("gl_showliked")) { cfg.showLiked = v("gl_showliked"); setLiked(liked); }
+      if (has("gl_lyricspos")) userChoice.lyricsPos = v("gl_lyricspos");
+      if (has("lcside")) userChoice.lcSide = v("lcside");
+      if (has("gl_queuepos")) userChoice.queuePos = v("gl_queuepos");
+      if (has("controls")) { userChoice.controls = v("controls"); applyControls(); }
+      if (has("controlspos")) { userChoice.controlsPos = v("controlspos"); applyControls(); }
+      if (has("gl_queuesize")) document.documentElement.style.setProperty("--q-zoom", Math.max(.5, Math.min(2.5, v("gl_queuesize") / 100)));
+      if (has("overlap")) { userChoice.overlap = v("overlap"); document.body.classList.toggle("lyrtop", userChoice.overlap === "lyrics"); }
+      if (GL) GL.applyProperties(p);
+      applyLayout();
+      applyBackground();
+      wake();
+    },
+  };
+
+  resize();
+
+  if (hasWE) {
+    window.wallpaperRegisterAudioListener(onAudio);
+    if (typeof window.wallpaperRegisterMediaPropertiesListener === "function") {
+      window.wallpaperRegisterMediaPropertiesListener(onWinMedia);
+    }
+    if (typeof window.wallpaperRegisterMediaThumbnailListener === "function") {
+      window.wallpaperRegisterMediaThumbnailListener(e => {
+        thumbSeen = true;
+        const ok = setColors([e.primaryColor, e.secondaryColor, e.tertiaryColor]);
+        if (e.thumbnail) {
+          lastThumb = e.thumbnail;
+          if (!(glActive && hiRes)) setCover(e.thumbnail);   // Spotify's 640px cover wins when Glow Link has it
+          applyBackground();
+          if (!ok) extractFromImage(e.thumbnail, c => { colors = c.map(boost); });
+        }
+        wake();
+      });
+    }
+    if (typeof window.wallpaperRegisterMediaPlaybackListener === "function") {
+      window.wallpaperRegisterMediaPlaybackListener(e => {
+        mediaKnown = true;
+        const PLAYING = (window.wallpaperMediaIntegration && window.wallpaperMediaIntegration.PLAYBACK_PLAYING) ?? 1;
+        const nowPlaying = e.state === PLAYING;
+        if (nowPlaying !== playing) {                // freeze/resume the progress clock cleanly
+          const t = performance.now();
+          if (playing) timeline.position += (t - timeline.at) / 1000;
+          timeline.at = t;
+        }
+        playing = nowPlaying;
+        if (GL) GL.feedPlayback(nowPlaying);
+        wake();
+      });
+    }
+    if (typeof window.wallpaperRegisterMediaTimelineListener === "function") {
+      window.wallpaperRegisterMediaTimelineListener(e => {
+        if (GL) GL.feedTimeline(e);
+        if (glActive) return;                      // Spicetify's clock is more exact
+        timeline.position = e.position || 0;
+        timeline.duration = e.duration || 0;
+        timeline.at = performance.now();
+        layoutTrack();
+        updateProgress(performance.now());
+      });
+    }
+  } else {
+    // ---------- browser preview: fake 120 BPM track + generated cover ----------
+    const fake = new Float32Array(128);
+    setInterval(() => {
+      const t = performance.now() / 1000;
+      const beat = (t * 2) % 1;
+      const k = Math.exp(-beat * 9);
+      for (let i = 0; i < 64; i++) {
+        const v = (i < 8 ? k * (1 - i / 10) : 0)
+          + 0.22 * Math.random() * (1 - i / 64) * (0.6 + 0.4 * Math.sin(t * 1.7 + i * 0.3)) + 0.04;
+        fake[i] = fake[64 + i] = v;
+      }
+      onAudio(fake);
+    }, 33);
+    const c = document.createElement("canvas"); c.width = c.height = 300;
+    const g = c.getContext("2d");
+    const lg = g.createLinearGradient(0, 0, 300, 300);
+    lg.addColorStop(0, "#ff3d7f"); lg.addColorStop(0.5, "#5b4bff"); lg.addColorStop(1, "#18d6c4");
+    g.fillStyle = lg; g.fillRect(0, 0, 300, 300);
+    g.fillStyle = "rgba(10,10,20,.55)"; g.beginPath(); g.arc(150, 150, 90, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = "bold 46px Segoe UI, sans-serif"; g.textAlign = "center"; g.fillText("GLOW", 150, 166);
+    const src = c.toDataURL("image/png");
+    setCover(src);
+    extractFromImage(src, cs => { colors = cs.map(boost); });
+    setTrack({ title: "Preview mode", artist: "Open in Wallpaper Engine for live audio", albumTitle: "Sample Album" });
+    timeline.duration = 214; timeline.position = 63; timeline.at = performance.now();
+    applyBackground();
+  }
+
+
+  // ---------- your Spicetify theme ----------
+  // Glow Link sends the theme Spotify is showing (colours, fonts, rounding). Kept between restarts,
+  // so it's there before Spotify is.
+  function rgbOf(v) {
+    if (!v) return null;
+    v = String(v).trim();
+    let m = v.match(/^#?([0-9a-f]{6})$/i);
+    if (m) return [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)).join(",");
+    m = v.match(/^#?([0-9a-f]{3})$/i);
+    if (m) return [...m[1]].map(c => parseInt(c + c, 16)).join(",");
+    m = v.match(/^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i);
+    if (m) return m[1] + "," + m[2] + "," + m[3];
+    m = v.match(/^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)$/);
+    if (m) return v.replace(/\s/g, "");
+    return null;
+  }
+  const loadedFonts = new Set();
+  function loadThemeFonts(fonts) {
+    (fonts || []).forEach(f => {
+      const key = f.href || f.css;
+      if (!key || loadedFonts.has(key)) return;
+      loadedFonts.add(key);
+      if (f.href && /^https:\/\//.test(f.href)) {
+        const l = document.createElement("link"); l.rel = "stylesheet"; l.href = f.href; document.head.appendChild(l);
+      } else if (f.css && /^@font-face/i.test(f.css)) {
+        const st = document.createElement("style"); st.textContent = f.css; document.head.appendChild(st);
+      }
+    });
+  }
+  function applyTheme() {
+    const t = themeChoice.data, on = !!t && themeChoice.use !== "off", r = document.documentElement.style;
+    document.body.classList.toggle("sptheme", on);
+    if (on) {
+      const v = t.vars || {}, g = n => v["--spice-" + n];
+      const text = g("text") || "#ffffff", sub = g("subtext") || "#b3b3b3", main = g("main") || "#121212";
+      const accent = g("button-active") || g("button") || g("accent") || "#1db954";
+      r.setProperty("--th-text", text); r.setProperty("--th-sub", sub); r.setProperty("--th-main", main); r.setProperty("--th-accent", accent);
+      r.setProperty("--th-rgb-text", rgbOf(g("rgb-text")) || rgbOf(text) || "255,255,255");
+      r.setProperty("--th-rgb-accent", rgbOf(g("rgb-button-active")) || rgbOf(accent) || "29,185,84");
+      const sys = ', "Segoe UI", system-ui, sans-serif';
+      r.setProperty("--th-font", (t.font || "inherit") + sys);
+      r.setProperty("--th-title-font", (t.titleFont || t.font || "inherit") + sys);
+      const rad = parseFloat(t.radius);
+      r.setProperty("--th-radius", isNaN(rad) ? "8px" : Math.min(rad * 2.5, 40) + "px");     // scaled up for the bigger cover here
+      r.setProperty("--th-radius-small", isNaN(rad) ? "3px" : Math.min(rad, 3) + "px");
+      loadThemeFonts(t.fonts);
+    }
+    applyThemeBoxes(t, on && themeChoice.boxes);
+    applyLayout(); applyBackground();
+  }
+
+
+  // Song info overlapping the lyrics (e.g. centered and made big): blur the lyrics just behind it.
+  function checkOverlap() {
+    const tr = $("track"), ly = document.getElementById("gl-lyrics"), bd = $("trackbd");
+    let over = false, a = null;
+    if (tr.classList.contains("on") && ly && ly.classList.contains("on") && cfg.infoPos !== "big") {
+      a = tr.getBoundingClientRect();
+      const b = ly.getBoundingClientRect(), padX = parseFloat(getComputedStyle(ly).paddingLeft) || 0;
+      // Overlapping only where lyric text actually is (not the empty part of the lyrics area).
+      const r2 = document.createRange(), pad = 10;
+      over = [...ly.querySelectorAll(".gl-line")].some((el) => {
+        r2.selectNodeContents(el); const r = r2.getBoundingClientRect();
+        if (!r.width || r.bottom < b.top || r.top > b.bottom) return false;        // scrolled out of view
+        return r.bottom > a.top - pad && r.top < a.bottom + pad && r.right > a.left - pad && r.left < a.right + pad;
+      });
+    }
+    // While you're using the controls (lyrics-on-top mode), bring the info forward and sharp.
+    const using = userChoice.overlap === "lyrics" && (tr.matches(":hover") || tr.classList.contains("ctlshow"));
+    tr.classList.toggle("using", using);
+    if (using) { tr.classList.remove("over"); bd.classList.remove("on"); checkOverlap.last = false; return; }
+    // Only switch after the same answer twice in a row, so it can't flicker on and off.
+    if (over !== checkOverlap.last) { checkOverlap.last = over; return; }
+    tr.classList.toggle("over", over);
+    if (over) {
+      let l = a.left, r = a.right, t = a.top, btm = a.bottom;
+      if (userChoice.overlap === "lyrics") {
+        // Blur only the part of the song info that's under the lyrics' text column.
+        const b = ly.getBoundingClientRect(), padX = parseFloat(getComputedStyle(ly).paddingLeft) || 0;
+        l = Math.max(l, b.left + padX - 20); r = Math.min(r, b.right - padX + 20);
+        t = Math.max(t, b.top); btm = Math.min(btm, b.bottom);
+      }
+      const p = 120;
+      bd.style.left = (l - p) + "px"; bd.style.top = (t - p) + "px";
+      bd.style.width = (r - l + p * 2) + "px"; bd.style.height = (btm - t + p * 2) + "px";
+    }
+  }
+  setInterval(checkOverlap, 500);
+  // Lyric lines under the song info (info-on-top mode): checked often since the lines keep moving.
+  const rng = document.createRange();
+  function markUnder() {
+    const tr = $("track"), lines = document.querySelectorAll("#gl-lyrics .gl-line");
+    const on = tr.classList.contains("over") && userChoice.overlap !== "lyrics";
+    const a = on ? tr.getBoundingClientRect() : null, pad = 14;
+    lines.forEach((el) => {
+      let u = false;
+      if (on) { rng.selectNodeContents(el); const r = rng.getBoundingClientRect();   /* the text itself, not the whole row */ u = r.bottom > a.top - pad && r.top < a.bottom + pad && r.right > a.left - pad && r.left < a.right + pad && r.width > 0; }
+      if (el.classList.contains("under") !== u) el.classList.toggle("under", u);
+    });
+  }
+  setInterval(markUnder, 250);
+
+  // Up Next and the song info: if the info is in Up Next's way, Up Next centres itself in the free space
+  // above or below the info instead (and shows only the songs that fit). Otherwise it keeps its own position.
+  // Screen-size scaling: turn an on-screen rectangle into the stage's own (unscaled) coordinates.
+  var uiScale = 1;
+  function sr(r) {
+    const s = uiScale || 1, cx = innerWidth / 2, cy = innerHeight / 2;
+    const L = (r.left - cx) / s + cx, T = (r.top - cy) / s + cy, W = r.width / s, H = r.height / s;
+    return { left: L, top: T, right: L + W, bottom: T + H, width: W, height: H };
+  }
+  function placeQueue() {
+    const q = document.getElementById("gl-queue"), tr = $("track");
+    if (!q) return;
+    q.style.top = q.style.bottom = q.style.transform = q.style.maxHeight = q.style.left = q.style.right = q.style.width = "";
+    q.classList.remove("fit");
+    if (q.classList.contains("compact") || !q.classList.contains("on")) return;
+    const H = innerHeight, W = innerWidth, m = H * .06, gap = 28;
+    const fitIn = (top, room) => { if (q.scrollHeight > room) { q.style.maxHeight = room + "px"; q.classList.add("fit"); } };
+    let a = sr(q.getBoundingClientRect());
+    // Too tall for its spot (e.g. Bottom with a big size and many songs): pin the top to the screen edge
+    // and let the extra songs fade out at the bottom instead, the same way Middle does.
+    if (a.top < m) {
+      q.style.transform = "none"; q.style.bottom = "auto"; q.style.top = m + "px";
+      fitIn(m, H - 2 * m);
+      a = sr(q.getBoundingClientRect());
+    }
+    if (tr.classList.contains("on")) {
+      const b = sr(tr.getBoundingClientRect());
+      const hit = a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
+      if (hit) {
+        const above = [m, b.top - gap], below = [b.bottom + gap, H - m], room = (z) => z[1] - z[0];
+        const z = room(above) >= room(below) ? above : below;
+        if (room(z) >= 120) {
+          const h = Math.min(a.height, room(z));
+          q.style.transform = "none"; q.style.bottom = "auto";
+          q.style.top = (z[0] + (room(z) - h) / 2) + "px";
+          fitIn(z[0], room(z));
+          return;
+        }
+        // No room above or below: move beside the song info instead, if there's space.
+        const rightRoom = W - (b.right + gap) - W * .03, leftRoom = (b.left - gap) - W * .03;
+        if (Math.max(rightRoom, leftRoom) >= 220) {
+          if (rightRoom >= leftRoom) { q.style.left = (b.right + gap) + "px"; q.style.right = "auto"; q.style.width = Math.min(a.width, rightRoom) + "px"; }
+          else { q.style.left = Math.max(W * .03, b.left - gap - a.width) + "px"; q.style.right = "auto"; q.style.width = Math.min(a.width, leftRoom) + "px"; }
+          a = sr(q.getBoundingClientRect());
+        }
+      }
+    }
+    // Never run off the bottom of the screen.
+    if (a.bottom > H - m) fitIn(a.top, Math.max(100, H - m - a.top));
+  }
+  setInterval(placeQueue, 700);
+  addEventListener("resize", placeQueue);
+
+  // Step 2: the theme's boxes. Panels are only drawn when the theme itself draws borders around Spotify's
+  // panels (like ktnaOS's terminal windows); other themes keep the plain look.
+  function visibleColor(c) { return !!c && !/^(transparent|rgba\([^)]*,\s*0\))$/.test(c.trim()); }
+  function themeBorder(st) {
+    if (!st) return "";
+    const w = parseFloat(st["border-top-width"]), sty = st["border-top-style"], c = st["border-top-color"];
+    return w > 0 && sty && sty !== "none" && visibleColor(c) ? Math.min(w, 4) + "px " + sty + " " + c : "";
+  }
+  function applyThemeBoxes(t, on) {
+    const r = document.documentElement.style, b = document.body.classList, S = (t && t.styles) || {};
+    const pl = S.playing, border = on ? themeBorder(pl) || themeBorder(S.main) : "";
+    b.toggle("thpanels", !!border);
+    b.toggle("thlabels", !!border && !!(pl && pl.label));
+    if (border) {
+      const src = themeBorder(pl) ? pl : S.main;
+      r.setProperty("--thp-border", border);
+      r.setProperty("--thp-radius", src["border-top-left-radius"] || "0px");
+      r.setProperty("--thp-bg", visibleColor(src["background-color"]) ? src["background-color"] : "var(--th-main)");
+      r.setProperty("--thp-shadow", src["box-shadow"] && src["box-shadow"] !== "none" ? src["box-shadow"] : "none");
+      const L = pl && pl.label;
+      if (L) {
+        r.setProperty("--thl-playing", L.content);
+        r.setProperty("--thl-color", g2(t, "header") || L.color);
+        r.setProperty("--thl-bg", visibleColor(L["background-color"]) ? L["background-color"] : "var(--thp-bg)");
+        r.setProperty("--thl-font", (L["font-family"] || "inherit") + ', "Segoe UI", sans-serif');
+        r.setProperty("--thl-weight", L["font-weight"] || "400"); r.setProperty("--thl-style", L["font-style"] || "normal");
+        r.setProperty("--thl-spacing", L["letter-spacing"] || "normal"); r.setProperty("--thl-transform", L["text-transform"] || "none");
+        r.setProperty("--thl-pad", L["padding-left"] || "3px");
+      }
+    }
+    // Letter case, spacing and weight of the song title and artist
+    const ti = on && S.title, ar = on && S.artist;
+    b.toggle("thtext", !!ti);
+    if (ti) {
+      r.setProperty("--tht-weight", ti["font-weight"] || "600"); r.setProperty("--tht-spacing", ti["letter-spacing"] || "normal");
+      r.setProperty("--tht-transform", ti["text-transform"] || "none"); r.setProperty("--tht-style", ti["font-style"] || "normal");
+      r.setProperty("--tha-weight", (ar && ar["font-weight"]) || "400"); r.setProperty("--tha-spacing", (ar && ar["letter-spacing"]) || "normal");
+      r.setProperty("--tha-transform", (ar && ar["text-transform"]) || "none");
+    }
+    // Progress bar colours and rounding
+    const pb = on && S.progressBg, pf = on && S.progressFg;
+    const prog = !!(pb && pf && (visibleColor(pf["background-color"]) || /gradient/.test(pf["background-image"] || "")));
+    b.toggle("thprog", prog);
+    if (prog) {
+      r.setProperty("--thpb-bg", visibleColor(pb["background-color"]) ? pb["background-color"] : "rgba(var(--th-rgb-text), .22)");
+      // Only copy Spotify's fill colour when it is one of the theme's own colours (Spotify's leftover green, or a
+      // bar the theme hides, would look wrong); otherwise use the theme accent.
+      const pfc = pf["background-color"] || "", tv = (themeChoice.data && themeChoice.data.vars) || {};
+      const norm = c => { const m = rgbOf(c); return m ? m.replace(/\s/g, "") : ""; };
+      const own = ["text", "subtext", "button", "button-active", "accent"].some(n => tv["--spice-" + n] && norm(tv["--spice-" + n]) === norm(pfc));
+      // Spotify's stock green anywhere in the fill (plain or inside a gradient; Comfy keeps progress-fg = #1ED760) -> accent.
+      const pfi = pf["background-image"] || "", green = /(30,\s*215,\s*96|29,\s*185,\s*84|#1ed760|#1db954)/i.test(pfc + " " + pfi);
+      r.setProperty("--thpb-fg", green ? "var(--th-accent)" : /gradient/.test(pfi) ? pfi : (own ? pfc : "var(--th-accent)"));
+      r.setProperty("--thpb-radius", pb["border-top-left-radius"] || "3px");
+    }
+    placeFrame();
+  }
+  function g2(t, n) { return t && t.vars && t.vars["--spice-" + n]; }
+  // The lyrics' box: drawn around the lyrics area while lyrics are showing.
+  function placeFrame() {
+    const f = $("thframe"), ly = document.getElementById("gl-lyrics");
+    const show = document.body.classList.contains("thpanels") && ly && ly.classList.contains("on") && document.body.classList.contains("sptheme");
+    f.classList.toggle("on", !!show);
+    if (!show) return;
+    const rc = sr(ly.getBoundingClientRect()), padX = parseFloat(getComputedStyle(ly).paddingLeft) || 0;
+    const x = rc.left + padX - 26, y = rc.top - 14;
+    f.style.left = x + "px"; f.style.top = y + "px";
+    f.style.width = (rc.width - padX * 2 + 52) + "px"; f.style.height = (rc.height + 28) + "px";
+  }
+  setInterval(placeFrame, 1000);
+  addEventListener("resize", placeFrame);
+  try { const saved = JSON.parse(localStorage.getItem("glowlink:theme") || "null"); if (saved && saved.vars) themeChoice.data = saved; } catch (_) {}
+  if (themeChoice.data) applyTheme();
+  if (GL) GL.on("theme", t => {
+    if (!t || !t.vars) return;
+    themeChoice.data = t;
+    try { localStorage.setItem("glowlink:theme", JSON.stringify(t)); } catch (_) {}
+    applyTheme();
+  });
+
+
+  // ---------- Playback controls (through Glow Link; Wallpaper Engine passes clicks on the empty desktop) ----------
+  const ctlState = { playing: false, liked: null, shuffle: false, repeat: 0, volume: 1, muted: false };
+  const PLAY = "M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288z";
+  const PAUSE = "M2.7 1a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 .7.7h2.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7zm8 0a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 .7.7h2.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7z";
+  const HEART_ON = "M8 14.3 1.9 8.4A3.9 3.9 0 0 1 7.4 2.9L8 3.5l.6-.6a3.9 3.9 0 0 1 5.5 5.5z";
+  const HEART_OFF = "M8 14.3 1.9 8.4A3.9 3.9 0 0 1 7.4 2.9L8 3.5l.6-.6a3.9 3.9 0 0 1 5.5 5.5zm0-1.4 5.4-5.2a2.9 2.9 0 0 0-4.1-4.1L8 4.9 6.7 3.6a2.9 2.9 0 0 0-4.1 4.1z";
+  function applyControls() {
+    const on = !!GL && glActive && userChoice.controls !== "off";
+    document.body.classList.toggle("ctl-on", on);
+    document.body.classList.toggle("ctl-hover", on && userChoice.controls === "hover");
+    // Under the info, or in a bar of its own at the bottom/top of the screen
+    const row = document.querySelector(".ctlrow"), bar = $("ctlbar"), inBar = userChoice.controlsPos === "bottom" || userChoice.controlsPos === "top";
+    if (row && inBar && row.parentNode !== bar) bar.appendChild(row);
+    if (row && !inBar && row.parentNode !== $("track")) $("track").appendChild(row);
+    document.body.classList.toggle("ctlbar-bottom", inBar && userChoice.controlsPos === "bottom");
+    document.body.classList.toggle("ctlbar-top", inBar && userChoice.controlsPos === "top");
+    layoutTrack(); sizeControls();
+  }
+  function renderControls() {
+    $("c-play-path").setAttribute("d", ctlState.playing ? PAUSE : PLAY);
+    $("c-shuffle").classList.toggle("on", !!ctlState.shuffle);
+    $("c-repeat").classList.toggle("on", ctlState.repeat > 0);
+    $("c-repeat").classList.toggle("one", ctlState.repeat === 2);
+    $("c-like").classList.toggle("on", ctlState.liked === true);
+    $("c-like-path").setAttribute("d", ctlState.liked ? HEART_ON : HEART_OFF);
+    $("c-vfill").style.width = (ctlState.muted ? 0 : Math.round(ctlState.volume * 100)) + "%";
+    $("c-mute").style.opacity = ctlState.muted ? .45 : "";
+  }
+  if (GL) {
+    const cmd = (c, v) => GL.command(c, v === undefined ? undefined : { value: v });
+    const tap = (id, fn) => $(id).addEventListener("click", (e) => { e.stopPropagation(); fn(); renderControls(); });
+    tap("c-play", () => { cmd("playPause"); ctlState.playing = !ctlState.playing; });
+    tap("c-prev", () => cmd("previous"));
+    tap("c-next", () => cmd("next"));
+    tap("c-shuffle", () => { ctlState.shuffle = !ctlState.shuffle; cmd("setShuffle", ctlState.shuffle); });
+    tap("c-repeat", () => { ctlState.repeat = (ctlState.repeat + 1) % 3; cmd("setRepeat", ctlState.repeat); });
+    tap("c-like", () => { cmd("toggleLike"); ctlState.liked = !ctlState.liked; });
+    tap("c-mute", () => { ctlState.muted = !ctlState.muted; cmd("setMute", ctlState.muted); });
+    $("heart").addEventListener("click", (e) => { if (!document.body.classList.contains("ctl-on")) return; e.stopPropagation(); cmd("toggleLike"); });
+    // Drag on a bar: volume or song position
+    function drag(el, onMove, onEnd) {
+      el.addEventListener("pointerdown", (e) => {
+        if (!document.body.classList.contains("ctl-on")) return;
+        e.preventDefault(); e.stopPropagation();
+        const r = el.getBoundingClientRect(), f = (ev) => Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+        onMove(f(e));
+        const mv = (ev) => onMove(f(ev));
+        const up = (ev) => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); onEnd(f(ev)); };
+        addEventListener("pointermove", mv); addEventListener("pointerup", up);
+      });
+    }
+    let vt = 0;
+    drag($("c-vbar"), (f) => {
+      ctlState.volume = f; ctlState.muted = false; renderControls();
+      clearTimeout(vt); vt = setTimeout(() => cmd("setVolume", f), 50);
+    }, (f) => cmd("setVolume", f));
+    drag($("prog").querySelector(".bar"), (f) => { $("fill").style.width = (f * 100) + "%"; seekPreview = f; window.seekPreviewActive = true; }, (f) => {
+      const d = GL.state.track && GL.state.track.duration;
+      seekPreview = -1; window.seekPreviewActive = false;
+      if (d) { cmd("seek", Math.round(f * d)); timeline.position = f * d / 1000; timeline.at = performance.now(); }
+    });
+    // Keep the controls up for a few seconds after the mouse moves over the info (and while using them).
+    let hideT = 0;
+    let barT = 0;
+    addEventListener("pointermove", (e) => {
+      const bar = $("ctlbar");
+      if (!document.body.classList.contains("ctlbar-bottom") && !document.body.classList.contains("ctlbar-top")) return;
+      const y = (e.clientY - innerHeight / 2) / (uiScale || 1) + innerHeight / 2;   /* in the scaled screen's space */
+      const near = document.body.classList.contains("ctlbar-bottom") ? y > innerHeight * .8 : y < innerHeight * .2;
+      if (!near) return;
+      bar.classList.add("ctlshow"); clearTimeout(barT); barT = setTimeout(() => bar.classList.remove("ctlshow"), 3000);
+    });
+    $("track").addEventListener("pointerenter", () => setTimeout(checkOverlap, 0));
+    $("track").addEventListener("pointermove", () => { $("track").classList.add("ctlshow"); clearTimeout(hideT); hideT = setTimeout(() => $("track").classList.remove("ctlshow"), 3000); });
+    GL.on("controls", (c) => {
+      if (!c) return;
+      ["shuffle", "repeat", "volume", "muted"].forEach((k) => { if (c[k] !== undefined) ctlState[k] = c[k]; });
+      if (c.full) { ctlState.playing = c.playing; ctlState.liked = c.liked; }
+      renderControls();
+    });
+    GL.on("nowplaying", (np) => { if (np && np.source === "spicetify") { ctlState.playing = np.playing; ctlState.liked = np.liked; renderControls(); } });
+    GL.on("connection", () => setTimeout(applyControls, 0));
+  }
+  var seekPreview = -1;
+  // Controls row: as wide as from its start to the end of the progress bar.
+  function sizeControls() {
+    const row = document.querySelector("#track .ctlrow"), pr = $("prog");
+    if (!row || !document.body.classList.contains("ctl-on")) return;
+    if (row.parentNode !== $("track")) { $("track").style.removeProperty("--ctlw"); return; }
+    const tr = $("track"), rr = sr(row.getBoundingClientRect()), pb = sr(pr.getBoundingClientRect());
+    let w;
+    if (tr.classList.contains("big")) w = 0;
+    else if (tr.classList.contains("c")) w = Math.max(pb.width, 380 * (parseFloat(tr.style.getPropertyValue("--s")) || 1));
+    else if (tr.classList.contains("br") || tr.classList.contains("tr")) w = rr.right - pb.left;
+    else w = pb.right - rr.left;
+    if (w > 0 && pr.classList.contains("on")) tr.style.setProperty("--ctlw", Math.round(w) + "px");
+    else tr.style.removeProperty("--ctlw");
+  }
+  setInterval(sizeControls, 700);
+
+
+  // ---------- Glow Link (Spicetify) ----------
+  if (GL) {
+    let lastImage = "";
+    GL.on("connection", on => {
+      glActive = on;
+      if (!on) {
+        setLiked(null); if (lastWinMedia) setTrack(lastWinMedia);
+        hiRes = ""; if (lastThumb) { setCover(lastThumb); applyBackground(); }
+      }
+    });
+    GL.on("nowplaying", np => {
+      if (!np || np.source !== "spicetify") return;
+      setTrack({ title: np.title, artist: np.artist, albumTitle: np.album });
+      setLiked(np.liked);
+      if (mediaKnown === false || playing !== np.playing) {
+        const t = performance.now();
+        if (playing) timeline.position += (t - timeline.at) / 1000;
+        timeline.at = t;
+      }
+      mediaKnown = true; playing = np.playing;
+      // Use Spotify's full-size cover (640px) instead of Windows' small thumbnail. Preload it so
+      // nothing flashes; if it can't load, the Windows thumbnail stays.
+      if (np.image && np.image !== lastImage) {
+        lastImage = np.image;
+        const want = np.image, img = new Image();
+        img.onload = () => {
+          if (lastImage !== want || !glActive) return;
+          hiRes = want; setCover(want); applyBackground();
+          if (!thumbSeen) extractFromImage(want, c => { colors = c.map(boost); wake(); });
+        };
+        img.onerror = () => { if (lastImage === want) hiRes = ""; };
+        img.src = want;
+      }
+      wake();
+    });
+    GL.on("timeline", t => {
+      if (t.source !== "spicetify") return;
+      timeline.position = t.position; timeline.duration = t.duration; timeline.at = performance.now();
+      layoutTrack(); updateProgress(performance.now());
+    });
+    setInterval(() => GL.setAccent(shown[0]), 1000);
+
+    if (!hasWE) {
+      // Browser preview: show sample lyrics if no real Spotify connection shows up.
+      setTimeout(() => {
+        if (glActive) return;
+        const now = Date.now();
+        const words = ["Glow Link preview", "Lyrics follow the song", "Line by line, in time", "Pulled from Spotify or LRCLIB",
+          "With a heart when it's liked", "And what plays next", "Open it in Wallpaper Engine", "For the real thing"];
+        GL._demo([
+          { type: "lyrics", trackUri: "spotify:track:preview", synced: true, source: "spotify",
+            lines: words.map((w, i) => ({ t: i * 3000, text: w })) },
+          { type: "queue", context: "Preview", items: [
+            { title: "Next Song", artist: "Some Artist", duration: 201000 },
+            { title: "Another One", artist: "Someone Else", duration: 184000 },
+            { title: "Third Track", artist: "Band Name", duration: 233000 }] },
+          { type: "state", track: { uri: "spotify:track:preview", title: "Preview mode", artist: "Glow Link demo",
+            album: "Sample Album", duration: 24000 }, liked: true, playing: true, progress: 4000, at: now }]);
+      }, 1500);
+    }
+  }
+  wake();
+})();
+</script>
+</body>
+</html>
