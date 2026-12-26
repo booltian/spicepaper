@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Spicepaper",
+    "description": "Your music as a live desktop wallpaper: synced lyrics, album art glow, Up Next and waves. For Wallpaper Engine on Windows, with a small free helper.",
+    "preview": "wallpaper/Spicepaper/preview.jpg",
+    "main": "glowlink/spicetify/glowlink-marketplace.js",
+    "readme": "README.md",
+    "authors": [{ "name": "booltian", "url": "https://github.com/booltian" }],
+    "tags": ["wallpaper", "wallpaper-engine", "lyrics", "synced-lyrics", "visualizer", "glow", "waves", "album-art", "desktop"]
+  }
+]

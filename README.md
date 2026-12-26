@@ -57,9 +57,11 @@ The fullscreen add-ons it can run are [Spicy Lyrics](https://github.com/Spikerko
 
 ## ⚙️ Install
 
+**Coming from the Spicetify Marketplace?** The Spicepaper card adds the Spotify half. Do both steps below to finish: Marketplace can't install the wallpaper or the helper.
+
 ### 1. The wallpaper
 
-Subscribe to **Spicepaper** in Wallpaper Engine's Workshop tab.
+Subscribe to [**Spicepaper** on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862030131).
 
 To install it by hand instead, download this repository (**Code > Download ZIP**) and copy `wallpaper/Spicepaper` into `wallpaper_engine\projects\myprojects`. Then restart Wallpaper Engine.
 
@@ -67,7 +69,7 @@ In Wallpaper Engine's settings, open **General** and make sure **Media integrati
 
 ### 2. Glow Link (optional)
 
-You need Windows and [Spicetify](https://spicetify.app).
+You need Windows and [Spicetify](https://spicetify.app). The installer sets up everything, so you don't need the Marketplace card too. If you have both, only one runs.
 
 1. Download [GlowLink.zip](https://github.com/booltian/spicepaper/raw/main/GlowLink.zip) and unzip it.
 2. Double-click **Install.cmd**. If Windows warns you about it, choose **More info > Run anyway**.
@@ -83,7 +85,7 @@ It doesn't need admin rights, and your Spotify login stays inside Spotify. All t
 
 </details>
 
-To remove it, double-click **Uninstall.cmd** from the same zip.
+To remove it, double-click **Uninstall.cmd** from the same zip. If you added the Marketplace card, remove that in Marketplace too.
 
 ## 🎛️ Usage
 
@@ -98,6 +100,7 @@ Pick Spicepaper in Wallpaper Engine. The settings are in the panel on the right.
 
 - **No song info:** turn on **Media integration support** in Wallpaper Engine's settings, under General.
 - **No liked heart or Up Next:** open <http://127.0.0.1:47615/> in a browser. If it doesn't load, run **Install.cmd** again. If it says `"spotifyConnected": false`, open Spotify and run `spicetify apply`.
+- **Spotify says it needs Glow Link, or can't reach it:** the background helper isn't running. Install Glow Link (step 2), or if you already have it, restart your PC or run **Install.cmd** again.
 - **It stopped after a Spotify update:** run `spicetify apply`. If that isn't enough, run `spicetify backup apply`.
 - **"This needs Glow Link" on the screen:** the wallpaper can't find Glow Link. Install it, or run **Install.cmd** again if you already have it.
 - **Lyrics are early or late:** move **Lyrics timing**.
