@@ -4,7 +4,7 @@
 
 [![Github Stars badge](https://img.shields.io/github/stars/booltian/spicepaper?logo=github&style=social)](https://github.com/booltian/spicepaper/) [![Github Issues badge](https://img.shields.io/github/issues/booltian/spicepaper?logo=github)](https://github.com/booltian/spicepaper/issues)
 
-A [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/) wallpaper that shows the song you're playing, with synced lyrics and a glow that takes its colours from the album art. Made for [Spicetify](https://spicetify.app), and it works without it too.
+A [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/) wallpaper that shows the song you're playing, with synced lyrics and a glow that takes its colors from the album art. Made for [Spicetify](https://spicetify.app), and it works without it too.
 
 ### [⬇️ Download Glow Link](https://github.com/booltian/spicepaper/raw/main/GlowLink.zip)
 
@@ -16,11 +16,11 @@ _This animation and the "Without Glow Link" picture use invented songs. The othe
 
 ## ✨ Features
 
-- **Edge glow:** follows the album colours and pulses with the music
-- **Synced lyrics:** left, right, centre or karaoke style at the bottom
-- **Lyrics + big cover:** a layout with large cover art and flowing album colours
+- **Edge glow:** follows the album colors and pulses with the music
+- **Synced lyrics:** left, right, center or karaoke style at the bottom
+- **Lyrics + big cover:** a layout with large cover art and flowing album colors
 - **Bars and waves:** seven styles, along any edge, in the corners or looping around the whole screen
-- **Lots of settings:** colours, sizes, positions, blur and brightness, all in Wallpaper Engine's side panel
+- **Lots of settings:** colors, sizes, positions, blur and brightness, all in Wallpaper Engine's side panel
 
 ## 📸 Screenshots
 
@@ -50,7 +50,7 @@ _These looks come from [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics) 
 | Liked heart | ❌ | ✅ |
 | Up Next | ❌ | ✅ |
 | Playback controls | ❌ | ✅ |
-| Your Spicetify theme's colours and fonts | ❌ | ✅ |
+| Your Spicetify theme's colors and fonts | ❌ | ✅ |
 | Fullscreen add-ons on your desktop | ❌ | ✅ |
 
 The fullscreen add-ons it can run are [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics), [Full Screen](https://github.com/daksh2k/Spicetify-stuff) (Default and TV mode), [Full App Display Modified](https://github.com/huhridge/huh-spicetify-extensions) and Spicetify's own Full App Display. Install the ones you want in Spotify first.
