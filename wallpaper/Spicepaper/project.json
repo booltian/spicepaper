@@ -112,15 +112,15 @@
             "value": "off"
           },
           {
-            "label": "Text and colours",
+            "label": "Text and colors",
             "value": "colors"
           },
           {
-            "label": "Text, colours and background",
+            "label": "Text, colors and background",
             "value": "full"
           },
           {
-            "label": "Theme colours over album background",
+            "label": "Theme colors over album background",
             "value": "mix"
           }
         ],
